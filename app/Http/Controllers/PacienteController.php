@@ -85,28 +85,28 @@ class PacienteController extends Controller
                 'id_user' => Auth::user()->id,
                 'nombre' => $validatedData['nombre'],
                 'fecha_nacimiento' => $validatedData['fecha_nacimiento'],
-                'curso' => $validatedData['curso'],
-                'colegio' => $validatedData['colegio'],
-                'rut' => $validatedData['rut'],
-                'sexo' => $validatedData['sexo'],
-                'direccion' => $validatedData['direccion'],
-                'info_adicional' => $validatedData['info_adicional'],
+                'curso' => ($validatedData['curso'] ?? null),
+                'colegio' => ($validatedData['colegio'] ?? null),
+                'rut' => ($validatedData['rut'] ?? null),
+                'sexo' => ($validatedData['sexo'] ?? null),
+                'direccion' => ($validatedData['direccion'] ?? null),
+                'info_adicional' => ($validatedData['info_adicional'] ?? null),
             ]);
 
             // Crear el Tutor
             $tutor = Tutor::create([
                 'nombre' => $validatedData['nombre_tutor'],
-                'telefono' => $validatedData['telefono_tutor'],
-                'mail' => $validatedData['mail_tutor'],
+                'telefono' => ($validatedData['telefono_tutor'] ?? null),
+                'mail' => ($validatedData['mail_tutor'] ?? null),
                 'id_paciente' => $paciente->id_paciente,
             ]);
 
             // Crear el Tutor 2 si existe esta completado el nombre_tutor2
-            if ($validatedData['nombre_tutor2']) {
+            if (($validatedData['nombre_tutor2'] ?? null)) {
                 Tutor::create([
-                    'nombre' => $validatedData['nombre_tutor2'],
-                    'telefono' => $validatedData['telefono_tutor2'],
-                    'mail' => $validatedData['mail_tutor2'],
+                    'nombre' => ($validatedData['nombre_tutor2'] ?? null),
+                    'telefono' => ($validatedData['telefono_tutor2'] ?? null),
+                    'mail' => ($validatedData['mail_tutor2'] ?? null),
                     'id_paciente' => $paciente->id_paciente,
                 ]);
             }
@@ -133,7 +133,7 @@ class PacienteController extends Controller
                     'valor' => $validatedData['valor'],
                     'year' => $validatedData['year'],
                     'id_paciente' => $paciente->id_paciente,
-                    'tipo' => $validatedData['tipoSesion'],
+                    'tipo' => ($validatedData['tipoSesion'] ?? null),
                 ]);
 
 
@@ -168,10 +168,10 @@ class PacienteController extends Controller
                     'dia_semana' => "no definido",
                     'hora_inicio' => "00:00:00",
                     'hora_final' => "00:00:00",
-                    'valor' => $validatedData['valorNA'],
-                    'year' => $validatedData['yearNA'],
+                    'valor' => ($validatedData['valorNA'] ?? null),
+                    'year' => ($validatedData['yearNA'] ?? null),
                     'id_paciente' => $paciente->id_paciente,
-                    'tipo' => $validatedData['tipoSesionNA'],
+                    'tipo' => ($validatedData['tipoSesionNA'] ?? null),
                 ]);
             }
 
