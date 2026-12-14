@@ -41,7 +41,14 @@
                             <!-- Start::header-link|dropdown-toggle -->
                             <a href="javascript:void(0);" class="header-link dropdown-toggle" id="mainHeaderProfile" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false">
                                 <div class="d-flex align-items-center">
-                                    <img src="{{asset('build/assets/images/profile/mama.jpg')}}" alt="img" width="32" height="32" class="rounded-circle me-2">
+                                    @auth
+                                        @php $fotoPerfil = 'img/perfil/' . Auth::id() . '.jpg'; @endphp
+                                        @if (file_exists(public_path($fotoPerfil)))
+                                            <img src="{{ asset($fotoPerfil) }}" alt="" width="34" height="34" class="rounded-circle me-2" style="object-fit: cover;">
+                                        @else
+                                            <x-avatar :nombre="Auth::user()->name" size="avatar-sm" class="me-2" />
+                                        @endif
+                                    @endauth
 
                                     <div class="d-sm-block d-none">
                                         <p class="fw-semibold mb-0 lh-1">@auth{{Auth::user()->name}}@endauth</p>
@@ -52,7 +59,12 @@
                             <!-- End::header-link|dropdown-toggle -->
                             <ul class="main-header-dropdown dropdown-menu pt-0 overflow-hidden header-profile-dropdown dropdown-menu-end" aria-labelledby="mainHeaderProfile">
                                 {{-- <li><a class="dropdown-item d-flex" href="{{route('perfil.index')}}"><i class="ti ti-user-circle fs-18 me-2 op-7"></i>Perfil</a></li> --}}
-                                <li><a class="dropdown-item d-flex" href="{{route('logout')}}"><i class="ti ti-logout fs-18 me-2 op-7"></i>Cerrar Sesión</a></li>
+                                <li>
+                                    <form method="POST" action="{{ route('logout') }}" class="m-0">
+                                        @csrf
+                                        <button type="submit" class="dropdown-item d-flex align-items-center"><i class="ti ti-logout fs-18 me-2 op-7"></i>Cerrar sesión</button>
+                                    </form>
+                                </li>
                             </ul>
                         </div>  
                         <!-- End::header-element -->

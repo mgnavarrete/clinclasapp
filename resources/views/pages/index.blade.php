@@ -15,25 +15,29 @@
 
 <!-- Page Header -->
     <div class="d-md-flex d-block align-items-center justify-content-between my-4 page-header-breadcrumb">
-        <h1 class="page-title fw-semibold fs-18 mb-0">¡Hola 👋, @auth{{Auth::user()->name}}@endauth!</h1>
-        <div class="ms-md-1 ms-0">
-            <nav>
-                <ol class="breadcrumb mb-0">
-                    <li class="breadcrumb-item"><a href="javascript:void(0);">Páginas</a></li>
-                    <li class="breadcrumb-item active" aria-current="page">Resumen</li>
-                </ol>
-            </nav>
+        @php
+            $ahora = \Carbon\Carbon::now('America/Santiago');
+            $saludo = $ahora->hour < 12 ? 'Buenos días' : ($ahora->hour < 20 ? 'Buenas tardes' : 'Buenas noches');
+            $nombreCorto = explode(' ', trim(Auth::user()->name ?? ''))[0];
+        @endphp
+        <div>
+            <h1 class="page-title fw-semibold fs-18 mb-1">{{ $saludo }}, {{ $nombreCorto }} 👋</h1>
+            <p class="text-muted mb-0">{{ ucfirst($ahora->locale('es')->translatedFormat('l j \d\e F')) }}</p>
+        </div>
+        <div class="ms-md-1 ms-0 mt-3 mt-md-0 d-flex gap-2">
+            <a href="{{ route('calendario.index') }}" class="btn btn-light"><i class="bx bx-calendar me-1"></i>Calendario</a>
+            <a href="{{ route('pacientes.form') }}" class="btn btn-primary"><i class="ti ti-user-plus me-1"></i>Nuevo alumno</a>
         </div>
     </div>
 <!-- Page Header Close -->
 
     <div class="row d-flex align-items-stretch">
         <!-- Total de Pacientes -->
-        <div class="col-md-3 d-flex">
+        <div class="col-6 col-lg-3 d-flex cc-kpi">
             <div class="card custom-card flex-fill">
                 <div class="card-body">
                     <div class="row">
-                        <div class="col-6 pe-0">
+                        <div class="col-12 col-sm-6 pe-sm-0">
                             <p class="mb-2">
                                 <span class="fs-14">Total Alumnos</span>
                             </p>
@@ -43,7 +47,7 @@
                             </p>
                             {{-- <a href="{{ route('pacientes.index') }}" class="fs-12 mb-0 text-secondary">Ver Alumnos<i class="ti ti-chevron-right ms-1"></i></a> --}}
                         </div>
-                        <div class="col-6">
+                        <div class="col-12 col-sm-6">
                             <p class="badge bg-primary-transparent float-end d-inline-flex" title="Sesiones pendientes que quedan esta semana">
                                 <i class="ti ti-calendar-event me-1"></i>{{ $sesionesPendientes }} esta semana
                             </p>
@@ -57,11 +61,11 @@
         </div>
 
         <!-- Total Ganado Mes Actual -->
-        <div class="col-md-3 d-flex">
+        <div class="col-6 col-lg-3 d-flex cc-kpi">
             <div class="card custom-card flex-fill">
                 <div class="card-body">
                     <div class="row">
-                        <div class="col-6 pe-0">
+                        <div class="col-12 col-sm-6 pe-sm-0">
                             <p class="mb-2">
                             <span class="fs-14">Ingresos</span>
                             </p>
@@ -71,7 +75,7 @@
                             </p>
                             {{-- <a href="/" class="fs-12 mb-0 text-secondary">Ver Ingresos<i class="ti ti-chevron-right ms-1"></i></a> --}}
                         </div>
-                        <div class="col-6">
+                        <div class="col-12 col-sm-6">
                             @php
                                 $diferenciaPagos = $totalGanadoMesActual - $totalGanadoMesPasado;
                                 $iconoPagos = $diferenciaPagos >= 0 ? 'ti-caret-up' : 'ti-caret-down';
@@ -91,11 +95,11 @@
         </div>
 
         <!-- Pagos Pendientes -->
-        <div class="col-md-3 d-flex">
+        <div class="col-6 col-lg-3 d-flex cc-kpi">
             <div class="card custom-card flex-fill">
                 <div class="card-body">
                     <div class="row">
-                        <div class="col-6 pe-0">
+                        <div class="col-12 col-sm-6 pe-sm-0">
                             <p class="mb-2">
                                 <span class="fs-14">No Pagados</span>
                             </p>
@@ -105,7 +109,7 @@
                             </p>
                             {{-- <a href="{{ route('pagos.index') }}" class="fs-12 mb-0 text-secondary">Ver Pendientes<i class="ti ti-chevron-right ms-1"></i></a> --}}
                         </div>
-                        <div class="col-6">
+                        <div class="col-12 col-sm-6">
                             @php
                                 $diferenciaPendientes = $pagosPendientes->sum(function ($pago) {
                                     return $pago->valor_total;
@@ -126,11 +130,11 @@
         </div>
 
         <!-- Total Ganado Mes Pasado -->
-        <div class="col-md-3 d-flex">
+        <div class="col-6 col-lg-3 d-flex cc-kpi">
             <div class="card custom-card flex-fill">
                 <div class="card-body">
                     <div class="row">
-                        <div class="col-6 pe-0">
+                        <div class="col-12 col-sm-6 pe-sm-0">
                             <p class="mb-2">
                                 <span class="fs-14">Pagado</span>
                             </p>
@@ -140,7 +144,7 @@
                             </p>
                             {{-- <a href="{{ route('pagos.index') }}" class="fs-12 mb-0 text-secondary">Ver Pagos<i class="ti ti-chevron-right ms-1"></i></a> --}}
                         </div>
-                        <div class="col-6">
+                        <div class="col-12 col-sm-6">
                             @php
                                 $diferenciaPagos = $diferenciaIngresos;
                                 $iconoPagos = $diferenciaPagos >= 0 ? 'ti-caret-up' : 'ti-caret-down';
@@ -349,19 +353,6 @@
     </div>
 
 </div>
-{{-- Mostrar mensaje de éxito --}}
-{{-- @if(session('success'))
-    <script>
-        alert("{{ session('success') }}");
-    </script>
-@endif --}}
-
-{{-- Mostrar mensaje de error --}}
-@if($errors->any())
-    <script>
-        alert("{{ $errors->first() }}");
-    </script>
-@endif
 @include('pages.modals.editEstadoIdx')
 @include('pages.modals.editReunionIdx')
 @endsection
@@ -369,18 +360,9 @@
 
 @section('scripts')
 
-        <!-- JSVECTOR MAPS JS -->
-        <script src="{{asset('build/assets/libs/jsvectormap/js/jsvectormap.min.js')}}"></script>
-        <script src="{{asset('build/assets/libs/jsvectormap/maps/world-merc.js')}}"></script>
 
-        <!-- APEX CHARTS JS -->
-        <script src="{{asset('build/assets/libs/apexcharts/apexcharts.min.js')}}"></script>
 
-        <!-- CHARTJS CHART JS -->
-        <script src="{{asset('build/assets/libs/chart.js/chart.min.js')}}"></script>
 
-        <!-- CRM-Dashboard -->
-        @vite('resources/assets/js/crm-dashboard.js')
 
     
 @endsection

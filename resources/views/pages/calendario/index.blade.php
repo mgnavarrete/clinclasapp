@@ -46,8 +46,15 @@
                 <div class="col-xl-12">
             <div class="card custom-card">
                 <div class="card-header d-flex justify-content-between align-items-center">
-                    <div class="card-title">Semana
-
+                    <div>
+                        <div class="card-title mb-2">Agenda</div>
+                        <div class="cc-leyenda">
+                            <span style="--c:#3F8A9C">Sesión pendiente</span>
+                            <span style="--c:#9C6B98">Reunión pendiente</span>
+                            <span style="--c:#2E9A78">Realizada</span>
+                            <span style="--c:#D9675B">Cancelada / no avisó</span>
+                            <span style="--c:#E9B44C">Cumpleaños</span>
+                        </div>
                     </div>
                     <div class="dropdown ms-2">
                         <button class="btn btn-light btn-wave waves-effect waves-light px-2 w-100" type="button" data-bs-toggle="dropdown" aria-expanded="false">
@@ -79,7 +86,6 @@
 
 <!-- FULLCALENDAR JS -->
 <script src="{{asset('build/assets/libs/fullcalendar/main.min.js')}}"></script>
-@vite('resources/assets/js/fullcalendar.js')
 
 <script>
     document.addEventListener('DOMContentLoaded', function() {
@@ -87,8 +93,12 @@
         var calendar = new FullCalendar.Calendar(calendarEl, {
             locale: 'es',
             firstDay: 1,
-            initialView: 'timeGridWeek',
-            headerToolbar: {
+            initialView: window.innerWidth < 768 ? 'listWeek' : 'timeGridWeek',
+            headerToolbar: window.innerWidth < 768 ? {
+                left: 'prev,next',
+                center: 'title',
+                right: 'today listWeek,dayGridMonth'
+            } : {
                 left: 'prev,next today',
                 center: 'title',
                 right: 'dayGridMonth,timeGridWeek,timeGridDay,listMonth'
@@ -116,7 +126,7 @@
                     title: @json('📓 ' . $sesion->sesion->paciente->nombre),
                     start: '{{ $sesion->fecha }}T{{ $sesion->hora_inicio }}',
                     end: '{{ $sesion->fecha }}T{{ $sesion->hora_final }}',
-                    color: '{{ $sesion->estado == "cancelada" || $sesion->estado == "no avisó" ? "#ff0000" : ($sesion->estado == "realizada" ? "#28a745" : "#007bff") }}',
+                    color: '{{ $sesion->estado == "cancelada" || $sesion->estado == "no avisó" ? "#D9675B" : ($sesion->estado == "realizada" ? "#2E9A78" : "#3F8A9C") }}',
                     display: 'block',
                     id: '{{ $sesion->id_estado }}',
                     tipo: 'sesion'
@@ -128,7 +138,7 @@
                     title: @json('📋 ' . $reunion->paciente->nombre),
                     start: '{{ $reunion->fecha }}T{{ $reunion->hora_inicio }}',
                     end: '{{ $reunion->fecha }}T{{ $reunion->hora_final }}',
-                    color: '{{ $reunion->estado == "cancelada" ? "#ff0000" : (in_array($reunion->estado, ["realizada", "realizada-sin-costo"]) ? "#28a745" : "#6f42c1") }}',
+                    color: '{{ $reunion->estado == "cancelada" ? "#D9675B" : (in_array($reunion->estado, ["realizada", "realizada-sin-costo"]) ? "#2E9A78" : "#9C6B98") }}',
                     display: 'block',
                     id: '{{ $reunion->id_reunion }}',
                     tipo: 'reunion'
@@ -138,7 +148,8 @@
                 {
                     title: @json('🎂 ' . $paciente->nombre),
                     start: '{{ $currentYear }}-{{ \Carbon\Carbon::parse($paciente->fecha_nacimiento)->format("m-d") }}',
-                    color: '#fd7e14',
+                    color: '#E9B44C',
+                    textColor: '#3A2A05',
                     display: 'block',
                     allDay: true
                 },
@@ -161,35 +172,13 @@
 </script>
 @include('pages.modals.agendarReunionCal')
 @include('pages.modals.agendarSesionCal')
-{{-- Mostrar mensaje de éxito
-@if(session('success'))
-    <script>
-        alert("{{ session('success') }}");
-    </script>
-@endif --}}
-
-{{-- Mostrar mensaje de error --}}
-@if($errors->any())
-    <script>
-        alert("{{ $errors->first() }}");
-    </script>
-@endif
 @endsection
 
 @section('scripts')
 
-    <!-- JSVECTOR MAPS JS -->
-    <script src="{{asset('build/assets/libs/jsvectormap/js/jsvectormap.min.js')}}"></script>
-    <script src="{{asset('build/assets/libs/jsvectormap/maps/world-merc.js')}}"></script>
 
-    <!-- APEX CHARTS JS -->
-    <script src="{{asset('build/assets/libs/apexcharts/apexcharts.min.js')}}"></script>
 
-    <!-- CHARTJS CHART JS -->
-    <script src="{{asset('build/assets/libs/chart.js/chart.min.js')}}"></script>
 
-    <!-- CRM-Dashboard -->
-    @vite('resources/assets/js/crm-dashboard.js')
 
     
 @endsection

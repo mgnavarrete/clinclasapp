@@ -29,6 +29,12 @@
         <!-- MAIN JS -->
         <script src="{{asset('build/assets/authentication-main.js')}}"></script>
 
+        <!-- TEMA DE MARCA -->
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+        <link rel="stylesheet" href="{{ asset('css/clinclas.css') }}?v={{ filemtime(public_path('css/clinclas.css')) }}">
+
         @yield('styles')
 
 	</head>

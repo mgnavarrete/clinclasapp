@@ -6,8 +6,6 @@
 <script src="path/to/flatpickr/l10n/es.js"></script>
 <link rel="stylesheet" href="{{asset('build/assets/libs/glightbox/css/glightbox.min.css')}}">       
 @vite('resources/assets/js/date&time_pickers.js')
-<!-- INTERNAL PROFILE JS -->
-@vite('resources/assets/js/profile.js')
     
 @endsection
 
@@ -23,7 +21,7 @@
         <div class="ms-md-1 ms-0">
             <nav>
                 <ol class="breadcrumb mb-0">
-                    <li class="breadcrumb-item"><a href="javascript:void(0);">Páginas</a></li>
+                    <li class="breadcrumb-item"><a href="{{ route('index') }}">Inicio</a></li>
                     <li class="breadcrumb-item active" aria-current="page">Perfil</li>
                 </ol>
             </nav>
@@ -534,19 +532,6 @@
     <!--End::row-1 -->
 
 </div>
-{{-- Mostrar mensaje de éxito
-@if(session('success'))
-    <script>
-        alert("{{ session('success') }}");
-    </script>
-@endif --}}
-
-{{-- Mostrar mensaje de error --}}
-@if($errors->any())
-    <script>
-        alert("{{ $errors->first() }}");
-    </script>
-@endif
 <!-- Modals de Edicion, Creacion y Asignacion -->
 @include('pages.modals.sesionesHistoricas')
 @include('pages.modals.editSesion')
@@ -631,18 +616,9 @@
            
         </script>
 
-<!-- JSVECTOR MAPS JS -->
-<script src="{{asset('build/assets/libs/jsvectormap/js/jsvectormap.min.js')}}"></script>
-<script src="{{asset('build/assets/libs/jsvectormap/maps/world-merc.js')}}"></script>
 
-<!-- APEX CHARTS JS -->
-<script src="{{asset('build/assets/libs/apexcharts/apexcharts.min.js')}}"></script>
 
-<!-- CHARTJS CHART JS -->
-<script src="{{asset('build/assets/libs/chart.js/chart.min.js')}}"></script>
 
-<!-- CRM-Dashboard -->
-@vite('resources/assets/js/crm-dashboard.js')
 
 
 @endsection

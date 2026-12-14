@@ -24,13 +24,13 @@
 
 @section('content')
     @section('error-body')
-    <body>
+    <body class="cc-auth">
     @endsection
 
         <div class="container">
-            <div class="row justify-content-center align-items-center authentication authentication-basic h-100">
+            <div class="row justify-content-center align-items-center authentication authentication-basic min-vh-100">
                 <div class="col-xxl-4 col-xl-5 col-lg-5 col-md-6 col-sm-8 col-12">
-                    <div class="my-5 d-flex justify-content-center">
+                    <div class="my-4 my-sm-5 d-flex justify-content-center">
                         <a href="{{route('index')}}">
                             <img style="width: 350px; max-width: 100%; height: auto;" src="{{asset('build/assets/images/brand-logos/adentu-sidebar.png')}}" alt="Norma Tapia Retamal - Psicopedagogía y Neuropsicología" class="adentu-sidebar">
                             <img style="width: 350px; max-width: 100%; height: auto;" src="{{asset('build/assets/images/brand-logos/desktop-dark.png')}}" alt="Norma Tapia Retamal" class="desktop-dark">
@@ -39,7 +39,7 @@
                     <div class="card custom-card">
                         <div class="card-body p-4 p-sm-5">
                             <p class="h5 fw-semibold mb-2 text-center">Iniciar Sesión</p>
-                            <p class="mb-4 text-muted op-7 fw-normal text-center">¡Bienvenido!</p>
+                            <p class="mb-4 text-muted fw-normal text-center">Ingresa para ver tu agenda, alumnos y pagos.</p>
                             <div class="row gy-3">
                                 <form method="POST" action="{{ route('login') }}" id="formInicio">
                                     @csrf
@@ -64,9 +64,9 @@
                                         </div>
                                     </div>
                                     <div class="col-xl-12 d-grid mt-2">
-                                        <div class="spinner-border text-primary d-none" role="status" id="spinnerInicio">
+                                        <div class="spinner-border text-primary d-none mx-auto" role="status" id="spinnerInicio">
                                         </div>
-                                        <button type="submit" class="btn btn-lg btn-primary" id="btnInicio">Iniciar sesión</button>
+                                        <button type="submit" class="btn btn-lg btn-primary" id="btnInicio">Ingresar</button>
                                     </div>
                                     @if ($errors->any())
                                         <div class="alert alert-danger mt-3 mb-0" role="alert">

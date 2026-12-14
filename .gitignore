@@ -40,3 +40,6 @@ Homestead.yaml
 Homestead.json
 /.vagrant
 .phpunit.result.cache
+# Fotos de perfil (personales, no se versionan)
+/public/img/perfil/*
+!/public/img/perfil/.gitkeep

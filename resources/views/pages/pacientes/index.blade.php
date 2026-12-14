@@ -21,7 +21,7 @@
         <div class="ms-md-1 ms-0">
             <nav>
                 <ol class="breadcrumb mb-0">
-                    <li class="breadcrumb-item"><a href="javascript:void(0);">Páginas</a></li>
+                    <li class="breadcrumb-item"><a href="{{ route('index') }}">Inicio</a></li>
                     <li class="breadcrumb-item active" aria-current="page">Alumnos</li>
                 </ol>
             </nav>
@@ -41,18 +41,11 @@
                                         <div class="d-flex align-items-center">
                                             <div class="input-group">
                                                 <form action="{{ route('pacientes.index') }}" method="GET" class="d-flex">
-                                                    <input type="text" name="search" class="form-control bg-light border-0" placeholder="Buscar alumno" aria-describedby="search-team-member" value="{{ request('search') }}">
+                                                    <input type="text" name="search" class="form-control bg-light border-0" placeholder="Buscar alumno" aria-label="Buscar alumno" aria-describedby="search-team-member" value="{{ request('search') }}">
                                                     <button class="btn btn-light" type="submit" id="search-team-member"><i class="ri-search-line text-muted"></i></button>
                                                 </form>
                                             </div>
-                                            <div class="dropdown ms-2">
-                                                <button class="btn btn-light btn-wave waves-effect waves-light px-2" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-                                                    <i class="ti ti-plus fs-18"></i>
-                                                </button>
-                                                <ul class="dropdown-menu">
-                                                    <li><a class="dropdown-item" href="{{ route('pacientes.form') }}">Agregar Alumno</a></li>
-                                                </ul>
-                                            </div>
+                                            <a href="{{ route('pacientes.form') }}" class="btn btn-primary ms-2 text-nowrap"><i class="ti ti-user-plus me-1"></i><span class="d-none d-sm-inline">Nuevo alumno</span></a>
                                         </div>
                                     </div>
                                 </div>
@@ -62,7 +55,7 @@
                     @if($pacientes->isEmpty())
                         <div class="col-12">
                             <div class="alert alert-warning text-center mb-3" role="alert">
-                                No tienes Alumnos Inscritos
+                                {{ request('search') ? 'No hay alumnos que coincidan con "' . request('search') . '".' : 'Aún no tienes alumnos inscritos.' }}
                             </div>
                         </div>
                     @else
@@ -176,34 +169,12 @@
     </div>
 
 </div>
-{{-- Mostrar mensaje de éxito --}}
-{{-- @if(session('success'))
-    <script>
-        alert("{{ session('success') }}");
-    </script>
-@endif --}}
-
-{{-- Mostrar mensaje de error --}}
-@if($errors->any())
-    <script>
-        alert("{{ $errors->first() }}");
-    </script>
-@endif
 @endsection
 @section('scripts')
 
-        <!-- JSVECTOR MAPS JS -->
-        <script src="{{asset('build/assets/libs/jsvectormap/js/jsvectormap.min.js')}}"></script>
-        <script src="{{asset('build/assets/libs/jsvectormap/maps/world-merc.js')}}"></script>
 
-        <!-- APEX CHARTS JS -->
-        <script src="{{asset('build/assets/libs/apexcharts/apexcharts.min.js')}}"></script>
 
-        <!-- CHARTJS CHART JS -->
-        <script src="{{asset('build/assets/libs/chart.js/chart.min.js')}}"></script>
 
-        <!-- CRM-Dashboard -->
-        @vite('resources/assets/js/crm-dashboard.js')
 
     
 @endsection

@@ -10,7 +10,7 @@
         <div class="d-md-flex d-block align-items-center justify-content-between my-4 page-header-breadcrumb">
             <div>
                 <h1 class="page-title fw-semibold fs-18 mb-0">
-                    <i class="ri-dashboard-3-line me-2"></i>Dashboard Financiero
+                    <i class="ri-dashboard-3-line me-2"></i>Métricas
                 </h1>
                 <p class="text-muted mb-0">Análisis y métricas de ingresos</p>
             </div>

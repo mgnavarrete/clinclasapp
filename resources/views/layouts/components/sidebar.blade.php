@@ -28,7 +28,7 @@
 
             <!-- Start::slide -->
             <li class="slide" >
-                <a href="{{url('index')}}" class="side-menu__item">
+                <a href="{{ route('index') }}" class="side-menu__item {{ request()->routeIs('index') ? 'active' : '' }}">
                     <i class="bx bx-home side-menu__icon"></i>
                     <span class="side-menu__label">Inicio</span>
                 </a>
@@ -38,7 +38,7 @@
             
 
             <li class="slide" >
-                <a href="{{route('pacientes.index')}}" class="side-menu__item">
+                <a href="{{route('pacientes.index')}}" class="side-menu__item {{ request()->routeIs('pacientes.*') ? 'active' : '' }}">
                     <i class="ti ti-users side-menu__icon"></i>
                     <span class="side-menu__label">Alumnos</span>
                 </a>
@@ -47,7 +47,7 @@
 
             <li class="slide" >
                 <!-- Calendario -->
-                <a href="{{route('calendario.index')}}" class="side-menu__item">
+                <a href="{{route('calendario.index')}}" class="side-menu__item {{ request()->routeIs('calendario.*') ? 'active' : '' }}">
                     <i class="bx bx-calendar side-menu__icon"></i>
                     <span class="side-menu__label">Calendario</span>
                 </a>
@@ -56,7 +56,7 @@
 
             <li class="slide" >
                 <!-- pagos -->
-                <a href="{{route('pagos.index')}}" class="side-menu__item">
+                <a href="{{route('pagos.index')}}" class="side-menu__item {{ request()->routeIs('pagos.*') ? 'active' : '' }}">
                     <i class="bx bx-money side-menu__icon"></i>
                     <span class="side-menu__label">Pagos</span>
                 </a>
@@ -65,9 +65,9 @@
 
             <!-- Start::slide -->
             <li class="slide" >
-                <a href="{{route('dashboard.index')}}" class="side-menu__item">
+                <a href="{{route('dashboard.index')}}" class="side-menu__item {{ request()->routeIs('dashboard.*') ? 'active' : '' }}">
                     <i class="ti ti-layout-dashboard side-menu__icon"></i>
-                    <span class="side-menu__label">Dashboard</span>
+                    <span class="side-menu__label">Métricas</span>
                 </a>
             </li>
             <!-- End::slide -->

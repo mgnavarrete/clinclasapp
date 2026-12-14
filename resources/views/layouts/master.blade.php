@@ -29,26 +29,30 @@
 
         @include('layouts.components.styles')
 
+        <!-- Limpia ajustes del selector de temas de la plantilla (ya no se usa) -->
+        <script>
+            try {
+                Object.keys(localStorage).forEach(function (k) {
+                    if (/^ynex/i.test(k) || ['primaryRGB', 'primaryRGB1', 'bodyBgRGB', 'bodylightRGB', 'loaderEnable'].includes(k)) localStorage.removeItem(k);
+                });
+            } catch (e) {}
+        </script>
+
         <!-- MAIN JS -->
         <script src="{{asset('build/assets/main.js')}}"></script>
+
+        <!-- TEMA DE MARCA -->
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+        <link rel="stylesheet" href="{{ asset('build/assets/libs/sweetalert2/sweetalert2.min.css') }}">
+        <link rel="stylesheet" href="{{ asset('css/clinclas.css') }}?v={{ filemtime(public_path('css/clinclas.css')) }}">
 
         @yield('styles')
 
 	</head>
 
 	<body>
-
-        <!-- SWITCHER -->
-
-        @include('layouts.components.switcher')
-
-        <!-- END SWITCHER -->
-
-        <!-- LOADER -->
-		<div id="loader">
-			<img src="{{asset('build/assets/images/media/loader.svg')}}" alt="">
-		</div>
-		<!-- END LOADER -->
 
         <!-- PAGE -->
 		<div class="page">
@@ -86,6 +90,8 @@
 
             <!-- END FOOTER -->
 
+            @include('layouts.components.bottom-nav')
+
 		</div>
         <!-- END PAGE-->
 
@@ -102,8 +108,13 @@
 		<!--@vite('resources/js/app.js')-->
 
 
-        <!-- CUSTOM-SWITCHER JS -->
+        <!-- CUSTOM-SWITCHER JS (también inicializa el menú lateral) -->
         @vite('resources/assets/js/custom-switcher.js')
+
+        <!-- AVISOS -->
+        <script src="{{ asset('build/assets/libs/sweetalert2/sweetalert2.min.js') }}"></script>
+        @include('layouts.components.flash')
+        <script src="{{ asset('js/clinclas.js') }}?v={{ filemtime(public_path('js/clinclas.js')) }}"></script>
 
         
         <!-- END SCRIPTS -->
