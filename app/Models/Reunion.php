@@ -4,10 +4,13 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use App\Models\Concerns\PerteneceAlUsuario;
 
 class Reunion extends Model
 {
-    use HasFactory;
+    use HasFactory, PerteneceAlUsuario;
+
+    public const RUTA_PACIENTE = 'paciente';
 
     /**
      * The table associated with the model.

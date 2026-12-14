@@ -35,8 +35,7 @@ Route::get('/', function () {
 })->name('inicio');  // Redirige a 'index' si el usuario está autenticado, de lo contrario muestra 'inicio'
 
 // // LOGIN //
-Route::post('/registrar', [LoginController::class, 'registrar'])->name('registrar');
-Route::post('/login', [LoginController::class, 'login'])->name('login');
+Route::post('/login', [LoginController::class, 'login'])->middleware('throttle:10,1')->name('login');
 Route::get('/logout', [LoginController::class, 'logout'])->name('logout');
 
 Route::middleware(['auth'])->group(function () {

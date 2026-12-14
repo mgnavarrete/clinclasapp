@@ -94,7 +94,7 @@
                 </form>
 
                 <div class="p-3 text-center">
-                    <img src="https://laravelui.spruko.com/ynex/build/assets/images/media/media-66.png" alt="">
+                    <img src="{{ asset('build/assets/images/media/media-66.png') }}" alt="" class="img-fluid">
                 </div>
             </div>
         </div>

@@ -30,10 +30,6 @@
         </div>
     </div>
     <!-- Page Header Close -->
-    @php
-        $coverImageNumber = rand(1, 6);
-        $avatarImageNumber = $paciente->sexo === 'Mujer' ? rand(1, 8) : rand(9, 15);
-    @endphp
   
     <!-- Start::row-1 -->
     <div class="row">
@@ -42,9 +38,7 @@
                 <div class="card-body p-0">
                     <div class="d-sm-flex align-items-top p-4 border-bottom-0 main-profile-cover">
                         <div>
-                            <span class="avatar avatar-xxl avatar-rounded online me-3">
-                                <img src="https://laravelui.spruko.com/ynex/build/assets/images/faces/{{ $avatarImageNumber }}.jpg" alt="">
-                            </span>
+                            <x-avatar :nombre="$paciente->nombre" size="avatar-xxl" class="me-3 fs-24" />
 
                             
                         </div>
@@ -629,11 +623,6 @@
                 const editSesionModal = document.getElementById('editSesion');
                 editSesionModal.addEventListener('show.bs.modal', function (event) {
                     const button = event.relatedTarget;
-                    const sesionesPaciente = @json($sesionesPaciente);
-                    
-                    // Los datos de las sesiones ya se cargan directamente en el modal
-                    // No necesitamos JavaScript adicional para cargar los datos
-                    console.log('Modal de edición de sesiones abierto', sesionesPaciente);
                 });
             });
             

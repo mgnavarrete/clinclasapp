@@ -11,12 +11,6 @@
     
 
 @endphp
-<script>
-    // Convertir la variable PHP a JSON para evitar problemas de sintaxis
-    console.log('id del usuario', @auth{{Auth::user()->id}}@endauth);
-    const estadoSesionesRealizadas = @json($estadoSesionesRealizadasMesActual);
-    console.log('Estado Sesiones Realizadas', estadoSesionesRealizadas);
-</script>
 <div class="container-fluid">
 
 <!-- Page Header -->
@@ -45,18 +39,13 @@
                             </p>
                             <p class="mb-2 fs-12">
                                 <span class="fs-20 fw-semibold lh-1 vertical-bottom mb-0">{{ $totalPacientes }}</span>
-                                <span class="d-block fs-10 fw-semibold text-muted">Este Mes</span>
+                                <span class="d-block fs-10 fw-semibold text-muted">Inscritos</span>
                             </p>
                             {{-- <a href="{{ route('pacientes.index') }}" class="fs-12 mb-0 text-secondary">Ver Alumnos<i class="ti ti-chevron-right ms-1"></i></a> --}}
                         </div>
                         <div class="col-6">
-                            @php
-                                $diferenciaPacientes = $sesionesPendientes;
-                                $iconoPacientes = $diferenciaPacientes >= 0 ? 'ti-caret-up' : 'ti-caret-down';
-                                $colorPacientes = $diferenciaPacientes >= 0 ? 'bg-success-transparent' : 'bg-danger-transparent';
-                            @endphp
-                            <p class="badge {{ $colorPacientes }} float-end d-inline-flex">
-                                <i class="ti {{ $iconoPacientes }} me-1"></i>{{ $sesionesPendientes }}
+                            <p class="badge bg-primary-transparent float-end d-inline-flex" title="Sesiones pendientes que quedan esta semana">
+                                <i class="ti ti-calendar-event me-1"></i>{{ $sesionesPendientes }} esta semana
                             </p>
                             <p class="main-card-icon mb-0"><span class="avatar avatar-md avatar-rounded bg-primary">
                                 <i class="ti ti-users fs-16"></i>
@@ -78,7 +67,7 @@
                             </p>
                             <p class="mb-2 fs-12">
                                 <span class="fs-20 fw-semibold lh-1 vertical-bottom mb-0">${{ number_format($totalGanadoMesActual, 0, ',', '.') }}</span>
-                                <span class="d-block fs-10 fw-semibold text-muted">Este Mes</span>
+                                <span class="d-block fs-10 fw-semibold text-muted">Estimado este mes</span>
                             </p>
                             {{-- <a href="/" class="fs-12 mb-0 text-secondary">Ver Ingresos<i class="ti ti-chevron-right ms-1"></i></a> --}}
                         </div>
@@ -88,7 +77,7 @@
                                 $iconoPagos = $diferenciaPagos >= 0 ? 'ti-caret-up' : 'ti-caret-down';
                                 $colorPagos = $diferenciaPagos >= 0 ? 'bg-success-transparent' : 'bg-danger-transparent';
                             @endphp
-                            <p class="badge {{ $colorPagos }} float-end d-inline-flex">
+                            <p class="badge {{ $colorPagos }} float-end d-inline-flex" title="Diferencia con lo pagado el mes pasado">
                                 <i class="ti {{ $iconoPagos }} me-1"></i>
                                 ${{ number_format(abs($diferenciaPagos), 0, ',', '.') }}
                             </p>
@@ -112,7 +101,7 @@
                             </p>
                             <p class="mb-2 fs-12">
                                 <span class="fs-20 fw-semibold lh-1 vertical-bottom mb-0">{{ $pagosPendientes->count() }}</span>
-                                <span class="d-block fs-10 fw-semibold text-muted">Este Mes</span>
+                                <span class="d-block fs-10 fw-semibold text-muted">Pendientes y atrasados</span>
                             </p>
                             {{-- <a href="{{ route('pagos.index') }}" class="fs-12 mb-0 text-secondary">Ver Pendientes<i class="ti ti-chevron-right ms-1"></i></a> --}}
                         </div>
@@ -121,10 +110,10 @@
                                 $diferenciaPendientes = $pagosPendientes->sum(function ($pago) {
                                     return $pago->valor_total;
                                 });
-                                $iconoPendientes = $diferenciaPendientes <= 0 ? 'ti-caret-up' : 'ti-caret-down';
+                                $iconoPendientes = $diferenciaPendientes <= 0 ? 'ti-check' : 'ti-alert-circle';
                                 $colorPendientes = $diferenciaPendientes <= 0 ? 'bg-success-transparent' : 'bg-danger-transparent';
                             @endphp
-                            <p class="badge {{ $colorPendientes }} float-end d-inline-flex">
+                            <p class="badge {{ $colorPendientes }} float-end d-inline-flex" title="Monto total por cobrar">
                                 <i class="ti {{ $iconoPendientes }} me-1"></i>${{ number_format($diferenciaPendientes, 0, ',', '.') }}
                             </p>
                             <p class="main-card-icon mb-0"><span class="avatar avatar-md avatar-rounded bg-warning">
@@ -143,7 +132,7 @@
                     <div class="row">
                         <div class="col-6 pe-0">
                             <p class="mb-2">
-                                <span class="fs-14">Pagos Pasados</span>
+                                <span class="fs-14">Pagado</span>
                             </p>
                             <p class="mb-2 fs-12">
                                 <span class="fs-20 fw-semibold lh-1 vertical-bottom mb-0">${{ number_format($totalGanadoMesPasado, 0, ',', '.') }}</span>
@@ -157,7 +146,7 @@
                                 $iconoPagos = $diferenciaPagos >= 0 ? 'ti-caret-up' : 'ti-caret-down';
                                 $colorPagos = $diferenciaPagos >= 0 ? 'bg-success-transparent' : 'bg-danger-transparent';
                             @endphp
-                            <p class="badge {{ $colorPagos }} float-end d-inline-flex">
+                            <p class="badge {{ $colorPagos }} float-end d-inline-flex" title="Diferencia con el mes anterior">
                                 <i class="ti {{ $iconoPagos }} me-1"></i>
                                 ${{ number_format(abs($diferenciaPagos), 0, ',', '.') }}
                             </p>
@@ -279,12 +268,7 @@
                                         <div class="timeline-body {{ isset($eventoMasProximo) && $evento['id'] === $eventoMasProximo['id'] && $evento['tipo'] === $eventoMasProximo['tipo'] ? 'bg-outline-success' : 'bg-outline-primary' }}">
                                             <a href="javascript:void(0);" data-bs-target="#{{ $evento['modal'] }}{{ $evento['id'] }}" data-bs-toggle="modal">
                                                 <div class="d-flex align-items-top timeline-main-content flex-wrap mt-0">
-                                                    <div class="avatar avatar-md online me-3 avatar-rounded mt-sm-0 mt-4">
-                                                        @php
-                                                            $numeroAleatorio = isset($evento['paciente']) && $evento['paciente']->sexo === 'Mujer' ? rand(1, 8) : rand(9, 15);
-                                                        @endphp
-                                                        <img alt="avatar" src="https://laravelui.spruko.com/ynex/build/assets/images/faces/{{ $numeroAleatorio }}.jpg">
-                                                    </div>
+                                                    <x-avatar :nombre="$evento['paciente']->nombre ?? ''" size="avatar-md" class="me-3 mt-sm-0 mt-4" />
                                                     <div class="flex-fill">
                                                         <div class="d-flex align-items-center">
                                                             <div class="mt-sm-0 mt-2">

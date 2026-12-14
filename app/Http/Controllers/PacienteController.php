@@ -13,6 +13,7 @@ use App\Models\Pago;
 use App\Models\PacienteEspecialista;
 use App\Models\Reunion;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 
 class PacienteController extends Controller
 {
@@ -27,13 +28,10 @@ class PacienteController extends Controller
             $query->where('nombre', 'like', '%' . $request->input('search') . '%');
         }
 
-        $pacientes = $query->paginate(6);
-        $apoderados = Tutor::all();
-        $especialistas = Especialista::all();
-        $sesiones = Sesion::all();
-        $estadoSesiones = EstadoSesion::all();
+        $pacientes = $query->with('tutores')->orderBy('nombre')->paginate(12)->withQueryString();
+        $sesiones = Sesion::whereIn('id_paciente', $pacientes->pluck('id_paciente'))->get();
 
-        return view('pages.pacientes.index', compact('pacientes', 'apoderados', 'especialistas', 'sesiones'));
+        return view('pages.pacientes.index', compact('pacientes', 'sesiones'));
     }
 
     public function form()
@@ -56,12 +54,12 @@ class PacienteController extends Controller
             'nombre_tutor' => 'required|string|max:100',
             'telefono_tutor' => 'nullable|string|max:15',
             'mail_tutor' => 'nullable|email|max:100',
-            'dia' => 'nullable|string',
-            'hora_inicio' => 'nullable|string',
-            'minuto_inicio' => 'nullable|string',
-            'hora_fin' => 'nullable|string',
-            'minuto_fin' => 'nullable|string',
-            'valor' => 'nullable|numeric|between:0,99999999.99',
+            'dia' => 'nullable|required_if:sesiones-anual,1|string',
+            'hora_inicio' => 'nullable|required_if:sesiones-anual,1|string',
+            'minuto_inicio' => 'nullable|required_if:sesiones-anual,1|string',
+            'hora_fin' => 'nullable|required_if:sesiones-anual,1|string',
+            'minuto_fin' => 'nullable|required_if:sesiones-anual,1|string',
+            'valor' => 'nullable|required_if:sesiones-anual,1|numeric|between:0,99999999.99',
             'nombre_tutor2' => 'nullable|string|max:100',
             'telefono_tutor2' => 'nullable|string|max:15',
             'mail_tutor2' => 'nullable|email|max:100',
@@ -76,8 +74,11 @@ class PacienteController extends Controller
             'tipoSesionNA' => 'nullable|string',
             'valorNA' => 'nullable|numeric|between:0,99999999.99',
             'yearNA' => 'nullable|integer',
+        ], [
+            'required_if' => 'Para generar las sesiones del año completa el día, la hora de inicio y término, y el valor de la sesión.',
         ]);
 
+        DB::beginTransaction();
         try {
             // Crear el Paciente
             $paciente = Paciente::create([
@@ -138,7 +139,6 @@ class PacienteController extends Controller
 
                 // Obtener el último día del mes actual
                 $ultimoDiaMes = $fechaActual->copy()->endOfMonth();
-                echo "<script>console.log($sesion->id_sesion);</script>";
                 // Iterar sobre los meses de marzo a diciembre
                 for ($mes = 3; $mes <= 12; $mes++) {
                     // Establecer el primer y último día del mes actual
@@ -175,11 +175,14 @@ class PacienteController extends Controller
                 ]);
             }
 
+            DB::commit();
+
             // Redirigir a la vista de pacientes con un mensaje de éxito
             return redirect()->route('pacientes.show', $paciente->id_paciente)->with('success', 'Alumno creado exitosamente.');
         } catch (\Exception $e) {
+            DB::rollBack();
             logger()->error('Error al crear el alumno: ' . $e->getMessage());
-            return redirect()->back()->withInput()->withErrors(['error' => 'Error al crear el alumno. ' . $e->getMessage()]);
+            return redirect()->back()->withInput()->withErrors(['error' => 'Error al crear el alumno. Por favor intenta de nuevo.']);
         }
     }
 
@@ -196,8 +199,7 @@ class PacienteController extends Controller
             return $sesion->tipo !== null && (int) $sesion->year < $currentYear;
         })->sortByDesc('year')->values();
 
-        $apoderados = Tutor::all();
-        $apoderadosPaciente = collect($apoderados)->where('id_paciente', $id);
+        $apoderadosPaciente = Tutor::where('id_paciente', $id)->get();
         $edadPaciente = Carbon::parse($paciente->fecha_nacimiento)->age;
         $especialistas = Especialista::all();
         $PacienteEspecialista = PacienteEspecialista::where('id_paciente', $id)->get();
@@ -260,13 +262,13 @@ class PacienteController extends Controller
         ]);
 
         try {
-            $paciente = Paciente::findOrFail($id);
+            $paciente = Paciente::delUsuario()->findOrFail($id);
             $paciente->update($validatedData);
 
             return redirect()->route('pacientes.show', $id)->with('success', 'Alumno actualizado exitosamente.');
         } catch (\Exception $e) {
             logger()->error('Error al actualizar el alumno: ' . $e->getMessage());
-            return redirect()->back()->withInput()->withErrors(['error' => 'Error al actualizar el alumno. ' . $e->getMessage()]);
+            return redirect()->back()->withInput()->withErrors(['error' => 'Error al actualizar el alumno. Por favor intenta de nuevo.']);
         }
     }
 }

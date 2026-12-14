@@ -11,6 +11,7 @@ use App\Models\EstadoSesion;
 use App\Models\Reunion;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
 
 class CalendarioController extends Controller
 {
@@ -81,7 +82,7 @@ class CalendarioController extends Controller
     {
         // Validar los datos del formulario
         $validatedData = $request->validate([
-            'paciente_reunion' => 'required|numeric',
+            'paciente_reunion' => ['required', 'integer', Rule::exists('Pacientes', 'id_paciente')->where('id_user', Auth::id())],
             'fecha_reunion' => 'required|date',
             'hora_inicioReunion' => 'required|string',
             'minuto_inicioReunion' => 'required|string',
@@ -115,7 +116,7 @@ class CalendarioController extends Controller
             return redirect()->route('calendario.index')->with('success', 'Reunión creada exitosamente.');
         } catch (\Exception $e) {
             logger()->error('Error al crear la reunión: ' . $e->getMessage());
-            return redirect()->back()->withInput()->withErrors(['error' => 'Error al crear la reunión. ' . $e->getMessage()]);
+            return redirect()->back()->withInput()->withErrors(['error' => 'Error al crear la reunión. Por favor intenta de nuevo.']);
         }
     }
 
@@ -124,7 +125,7 @@ class CalendarioController extends Controller
     {
         // Validar los datos del formulario
         $validatedData = $request->validate([
-            'paciente_sesion' => 'required|numeric',
+            'paciente_sesion' => ['required', 'integer', Rule::exists('Pacientes', 'id_paciente')->where('id_user', Auth::id())],
             'fecha_sesionAgendar' => 'required|date',
             'hora_inicioSesion' => 'required|string',
             'minuto_inicioSesion' => 'required|string',
@@ -141,14 +142,18 @@ class CalendarioController extends Controller
             $hora_inicio = Carbon::createFromFormat('H:i', $hora_inicio)->format('H:i:s');
             $hora_final = Carbon::createFromFormat('H:i', $hora_final)->format('H:i:s');
 
-            $sesion = Sesion::where('id_paciente', $validatedData['paciente_sesion'])->first();
+            $sesion = Paciente::delUsuario()->findOrFail($validatedData['paciente_sesion'])->sesionVigente();
+            if (!$sesion) {
+                return redirect()->back()->withInput()->withErrors(['error' => 'Este alumno aún no tiene horario ni valor configurado. Usa "Generar Sesiones Anuales" en su ficha para definirlo.']);
+            }
 
             $estadoSesion = EstadoSesion::create([
                 'id_sesion' => $sesion->id_sesion,
                 'fecha' => $validatedData['fecha_sesionAgendar'],
                 'hora_inicio' => $hora_inicio,
                 'hora_final' => $hora_final,
-                'notas' => $validatedData['notas_sesionAgendar'],
+                'estado' => 'pendiente',
+                'notas' => $validatedData['notas_sesionAgendar'] ?? '',
             ]);
 
 
@@ -156,7 +161,7 @@ class CalendarioController extends Controller
             return redirect()->route('calendario.index')->with('success', 'Sesión creada exitosamente.');
         } catch (\Exception $e) {
             logger()->error('Error al crear la sesión: ' . $e->getMessage());
-            return redirect()->back()->withInput()->withErrors(['error' => 'Error al crear la sesión. ' . $e->getMessage()]);
+            return redirect()->back()->withInput()->withErrors(['error' => 'Error al crear la sesión. Por favor intenta de nuevo.']);
         }
     }
 }

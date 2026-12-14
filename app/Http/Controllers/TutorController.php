@@ -23,6 +23,9 @@ class TutorController extends Controller
 
     public function create(Request $request, $id)
     {
+        // El alumno debe pertenecer al usuario conectado
+        Paciente::delUsuario()->findOrFail($id);
+
         $validatedData = $request->validate([
             'nombre_tutor' => 'required|string|max:100',
             'telefono_tutor' => 'nullable|string|max:15',
@@ -65,7 +68,7 @@ class TutorController extends Controller
 
 
         try {
-            $tutor = Tutor::findOrFail($id);
+            $tutor = Tutor::delUsuario()->findOrFail($id);
 
             $tutor->update([
                 'nombre' => $validatedData['nombre_tutor'],
@@ -76,8 +79,7 @@ class TutorController extends Controller
             return redirect()->route('pacientes.show', $tutor->id_paciente)->with('success', 'Tutor actualizado correctamente.');
         } catch (\Exception $e) {
             logger()->error('Error al actualizar el tutor: ' . $e->getMessage());
-            $errorMessage = json_encode('Error al actualizar el tutor: ' . $e->getMessage());
-            echo "<script>console.error($errorMessage);</script>";
+            return redirect()->back()->withInput()->withErrors(['error' => 'Error al actualizar el tutor. Por favor intenta de nuevo.']);
         }
     }
 }

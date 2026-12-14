@@ -56,28 +56,17 @@ class PagoController extends Controller
 
     public function actualizarPagos()
     {
-        $now = Carbon::now('America/Santiago');
-        $mesAnteAnterior = $now->copy()->subMonth(2)->startOfMonth()->format('Y-m-d');
-
-        $pagosPendientes = Pago::where('estado', 'pendiente')
-            ->where('mes', '<=', $mesAnteAnterior)
-            ->get();
-
-        foreach ($pagosPendientes as $pago) {
-            $pago->update([
-                'estado' => 'atrasado',
-            ]);
-        }
+        Pago::marcarAtrasados();
     }
 
     public function update(Request $request, $id)
     {
         try {
             $validatedData = $request->validate([
-                'estado' => 'required|string',
+                'estado' => 'required|in:pendiente,pagado,atrasado',
             ]);
 
-            $pago = Pago::findOrFail($id);
+            $pago = Pago::delUsuario()->findOrFail($id);
             $pago->update([
                 'estado' => $validatedData['estado'],
                 'fecha_pagado' => Carbon::now('America/Santiago')->format('Y-m-d'),
@@ -93,10 +82,10 @@ class PagoController extends Controller
     {
         try {
             $validatedData = $request->validate([
-                'estado' => 'required|string',
+                'estado' => 'required|in:pendiente,pagado,atrasado',
             ]);
 
-            $pago = Pago::findOrFail($id);
+            $pago = Pago::delUsuario()->findOrFail($id);
             $pago->update([
                 'estado' => $validatedData['estado'],
                 'fecha_pagado' => Carbon::now('America/Santiago')->format('Y-m-d'),
@@ -112,10 +101,10 @@ class PagoController extends Controller
     {
         try {
             $validatedData = $request->validate([
-                'estado' => 'required|string',
+                'estado' => 'required|in:pendiente,pagado,atrasado',
             ]);
 
-            $pago = Pago::findOrFail($id);
+            $pago = Pago::delUsuario()->findOrFail($id);
             if ($validatedData['estado'] === 'pagado') {
                 $pago->update([
                     'estado' => $validatedData['estado'],
@@ -232,13 +221,13 @@ class PagoController extends Controller
 
             return redirect()->route('pagos.index')->with('success', 'Pagos creados correctamente.');
         } catch (\Exception $e) {
-            return redirect()->route('pagos.index')->with('error', 'Error al crear los pagos: ' . $e->getMessage());
+            return redirect()->route('pagos.index')->with('error', 'Error al crear los pagos. Por favor intenta de nuevo.');
         }
     }
 
     public function show($id)
     {
-        $pago = Pago::findOrFail($id);
+        $pago = Pago::delUsuario()->findOrFail($id);
 
         $sesionesPaciente = Sesion::where('id_paciente', $pago->id_paciente);
         $estadoSesionesAll = EstadoSesion::with('sesion')->whereIn('id_sesion', $sesionesPaciente->pluck('id_sesion'))->get();
@@ -313,8 +302,8 @@ class PagoController extends Controller
 
     public function pagePDF($id)
     {
-        $pago = Pago::findOrFail($id);
-        $paciente = Paciente::findOrFail($pago->id_paciente);
+        $pago = Pago::delUsuario()->findOrFail($id);
+        $paciente = Paciente::delUsuario()->findOrFail($pago->id_paciente);
         $sesionesPaciente = Sesion::where('id_paciente', $pago->id_paciente);
         $estadoSesionesAll = EstadoSesion::with('sesion')->whereIn('id_sesion', $sesionesPaciente->pluck('id_sesion'))->get();
 
@@ -375,7 +364,7 @@ class PagoController extends Controller
 
     public function descargarPDF($id)
     {
-        $pago = Pago::findOrFail($id);
+        $pago = Pago::delUsuario()->findOrFail($id);
         $url = route('pdf.pago', $id); // Asegúrate de que esta ruta muestre la vista que deseas capturar
 
         $pdfPath = storage_path('app/public/Pago_' . $pago->mes . '_' . $pago->paciente->nombre . '.pdf');

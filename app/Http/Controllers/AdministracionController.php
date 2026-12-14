@@ -35,7 +35,7 @@ class AdministracionController extends Controller
 
             return redirect()->route('administracion')->with('success', 'Permiso creado con exito.');
         } catch (\Exception $e) {
-            return redirect()->back()->withInput()->withErrors(['error' => 'Error al crear permiso: ' . $e->getMessage()]);
+            return redirect()->back()->withInput()->withErrors(['error' => 'Error al crear permiso. Por favor intenta de nuevo.']);
         }
     }
 
@@ -69,7 +69,7 @@ class AdministracionController extends Controller
 
             return redirect()->route('administracion')->with('success', 'Permiso creado con exito.');
         } catch (\Exception $e) {
-            return redirect()->back()->withInput()->withErrors(['error' => 'Error al crear permiso: ' . $e->getMessage()]);
+            return redirect()->back()->withInput()->withErrors(['error' => 'Error al crear permiso. Por favor intenta de nuevo.']);
         }
     }
 
@@ -107,7 +107,7 @@ class AdministracionController extends Controller
 
             return redirect()->route('administracion')->with('success', 'Rol editado.');
         } catch (\Exception $e) {
-            return redirect()->back()->withInput()->withErrors(['error' => 'Error al editar rol: ' . $e->getMessage()]);
+            return redirect()->back()->withInput()->withErrors(['error' => 'Error al editar rol. Por favor intenta de nuevo.']);
         }
     }
 

@@ -28,23 +28,23 @@ class EstadoController extends Controller
         try {
             // Validar los datos del formulario
             $validatedData = $request->validate([
-                'estado' => 'required|string',
+                'estado' => 'required|in:pendiente,cancelada,realizada,no avisó',
                 'notas' => 'nullable|string',
             ]);
 
-            $estadoSesion = EstadoSesion::findOrFail($id);
+            $estadoSesion = EstadoSesion::delUsuario()->findOrFail($id);
             $estadoSesion->update([
                 'estado' => $validatedData['estado'],
                 'notas' => $validatedData['notas'],
             ]);
 
-            $sesion = Sesion::findOrFail($estadoSesion->id_sesion);
+            $sesion = Sesion::delUsuario()->findOrFail($estadoSesion->id_sesion);
 
             // Redirigir a la página anterior con un mensaje de éxito
             return redirect()->route('pacientes.show', $sesion->id_paciente)->with('success', 'Actualización exitosa.');
         } catch (\Exception $e) {
             logger()->error('Error al actualizar: ' . $e->getMessage());
-            return redirect()->back()->withInput()->withErrors(['error' => 'Error al actualizar. ' . $e->getMessage()]);
+            return redirect()->back()->withInput()->withErrors(['error' => 'Error al actualizar. Por favor intenta de nuevo.']);
         }
     }
 
@@ -54,23 +54,23 @@ class EstadoController extends Controller
         try {
             // Validar los datos del formulario
             $validatedData = $request->validate([
-                'estado' => 'required|string',
+                'estado' => 'required|in:pendiente,cancelada,realizada,no avisó',
                 'notas' => 'nullable|string',
             ]);
 
-            $estadoSesion = EstadoSesion::findOrFail($id);
+            $estadoSesion = EstadoSesion::delUsuario()->findOrFail($id);
             $estadoSesion->update([
                 'estado' => $validatedData['estado'],
                 'notas' => $validatedData['notas'],
             ]);
 
-            $sesion = Sesion::findOrFail($estadoSesion->id_sesion);
+            $sesion = Sesion::delUsuario()->findOrFail($estadoSesion->id_sesion);
 
             // Redirigir a la página anterior con un mensaje de éxito
             return redirect()->route('calendario.index')->with('success', 'Actualización exitosa.');
         } catch (\Exception $e) {
             logger()->error('Error al actualizar: ' . $e->getMessage());
-            return redirect()->back()->withInput()->withErrors(['error' => 'Error al actualizar. ' . $e->getMessage()]);
+            return redirect()->back()->withInput()->withErrors(['error' => 'Error al actualizar. Por favor intenta de nuevo.']);
         }
     }
 
@@ -79,23 +79,23 @@ class EstadoController extends Controller
         try {
             // Validar los datos del formulario
             $validatedData = $request->validate([
-                'estado' => 'required|string',
+                'estado' => 'required|in:pendiente,cancelada,realizada,no avisó',
                 'notas' => 'nullable|string',
             ]);
 
-            $estadoSesion = EstadoSesion::findOrFail($id_estado);
+            $estadoSesion = EstadoSesion::delUsuario()->findOrFail($id_estado);
             $estadoSesion->update([
                 'estado' => $validatedData['estado'],
                 'notas' => $validatedData['notas'],
             ]);
 
-            $sesion = Sesion::findOrFail($estadoSesion->id_sesion);
+            $sesion = Sesion::delUsuario()->findOrFail($estadoSesion->id_sesion);
 
             // Redirigir a la página anterior con un mensaje de éxito
             return redirect()->route('pagos.show', $id_pago)->with('success', 'Actualización exitosa.');
         } catch (\Exception $e) {
             logger()->error('Error al actualizar: ' . $e->getMessage());
-            return redirect()->back()->withInput()->withErrors(['error' => 'Error al actualizar. ' . $e->getMessage()]);
+            return redirect()->back()->withInput()->withErrors(['error' => 'Error al actualizar. Por favor intenta de nuevo.']);
         }
     }
 
@@ -105,29 +105,32 @@ class EstadoController extends Controller
         try {
             // Validar los datos del formulario
             $validatedData = $request->validate([
-                'estado' => 'required|string',
+                'estado' => 'required|in:pendiente,cancelada,realizada,no avisó',
                 'notas' => 'nullable|string',
             ]);
 
-            $estadoSesion = EstadoSesion::findOrFail($id);
+            $estadoSesion = EstadoSesion::delUsuario()->findOrFail($id);
             $estadoSesion->update([
                 'estado' => $validatedData['estado'],
                 'notas' => $validatedData['notas'],
             ]);
 
-            $sesion = Sesion::findOrFail($estadoSesion->id_sesion);
+            $sesion = Sesion::delUsuario()->findOrFail($estadoSesion->id_sesion);
 
             // Redirigir a la página anterior con un mensaje de éxito
             return redirect()->route('index')->with('success', 'Actualización exitosa.');
         } catch (\Exception $e) {
             logger()->error('Error al actualizar: ' . $e->getMessage());
-            return redirect()->back()->withInput()->withErrors(['error' => 'Error al actualizar. ' . $e->getMessage()]);
+            return redirect()->back()->withInput()->withErrors(['error' => 'Error al actualizar. Por favor intenta de nuevo.']);
         }
     }
 
 
     public function create(Request $request, $id)
     {
+        // El alumno debe pertenecer al usuario conectado
+        Paciente::delUsuario()->findOrFail($id);
+
         try {
             // Validar los datos del formulario
             $validatedData = $request->validate([
@@ -146,26 +149,33 @@ class EstadoController extends Controller
             $hora_final = Carbon::createFromFormat('H:i', $hora_final)->format('H:i:s');
 
 
-            $sesion = Sesion::where('id_paciente', $id)->first();
+            $sesion = Paciente::delUsuario()->findOrFail($id)->sesionVigente();
+            if (!$sesion) {
+                return redirect()->back()->withInput()->withErrors(['error' => 'Este alumno aún no tiene horario ni valor configurado. Usa "Generar Sesiones Anuales" en su ficha para definirlo.']);
+            }
 
             $estadoSesion = EstadoSesion::create([
                 'id_sesion' => $sesion->id_sesion,
                 'fecha' => $validatedData['fecha_sesionAgendar'],
                 'hora_inicio' => $hora_inicio,
                 'hora_final' => $hora_final,
-                'notas' => $validatedData['notas_sesionAgendar'],
+                'estado' => 'pendiente',
+                'notas' => $validatedData['notas_sesionAgendar'] ?? '',
             ]);
 
             // Redirigir a la vista de pacientes con un mensaje de éxito
             return redirect()->route('pacientes.show', $id)->with('success', 'Sesión creada exitosamente.');
         } catch (\Exception $e) {
             logger()->error('Error al crear la sesión: ' . $e->getMessage());
-            return redirect()->back()->withInput()->withErrors(['error' => 'Error al crear la sesión. ' . $e->getMessage()]);
+            return redirect()->back()->withInput()->withErrors(['error' => 'Error al crear la sesión. Por favor intenta de nuevo.']);
         }
     }
 
     public function createAnual(Request $request, $id)
     {
+        // El alumno debe pertenecer al usuario conectado
+        Paciente::delUsuario()->findOrFail($id);
+
 
         try {
             // Validar los datos del formulario
@@ -208,7 +218,6 @@ class EstadoController extends Controller
 
             // Obtener el último día del mes actual
             $ultimoDiaMes = $fechaActual->copy()->endOfMonth();
-            echo "<script>console.log($sesion->id_sesion);</script>";
             // Iterar sobre los meses de marzo a diciembre
             for ($mes = 3; $mes <= 12; $mes++) {
                 // Establecer el primer y último día del mes actual
@@ -236,7 +245,7 @@ class EstadoController extends Controller
             return redirect()->route('pacientes.show', $id)->with('success', 'Sesión creada exitosamente.');
         } catch (\Exception $e) {
             logger()->error('Error al crear la sesión: ' . $e->getMessage());
-            return redirect()->back()->withInput()->withErrors(['error' => 'Error al crear la sesión. ' . $e->getMessage()]);
+            return redirect()->back()->withInput()->withErrors(['error' => 'Error al crear la sesión. Por favor intenta de nuevo.']);
         }
     }
 }

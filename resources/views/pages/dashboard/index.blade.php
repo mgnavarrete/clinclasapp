@@ -288,13 +288,6 @@ document.addEventListener('DOMContentLoaded', function() {
     const ingresosPorTipo = @json($ingresosPorTipo);
     
     // Debug: Mostrar datos en consola
-    console.log('Datos del Dashboard:');
-    console.log('Ingresos por Mes:', ingresosPorMes);
-    console.log('Comparación Mensual:', comparacionMensual);
-    console.log('Estados Pagos:', estadosPagos);
-    console.log('Top Pacientes:', topPacientes);
-    console.log('Tendencia Anual:', tendenciaAnual);
-    console.log('Ingresos por Tipo:', ingresosPorTipo);
 
     // Gráfico de Ingresos Mensuales
     const ctxIngresos = document.getElementById('ingresosMensualesChart').getContext('2d');

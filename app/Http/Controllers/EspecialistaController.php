@@ -23,6 +23,9 @@ class EspecialistaController extends Controller
 
     public function create(Request $request, $id)
     {
+        // El alumno debe pertenecer al usuario conectado
+        Paciente::delUsuario()->findOrFail($id);
+
 
         $validatedData = $request->validate([
             'nombre_especialista' => 'required',
@@ -50,7 +53,7 @@ class EspecialistaController extends Controller
             return redirect()->route('pacientes.show', $id)->with('success', 'Especialista creado exitosamente.');
         } catch (\Exception $e) {
             logger()->error('Error al actualizar la sesión: ' . $e->getMessage());
-            return redirect()->back()->withInput()->withErrors(['error' => 'Error al actualizar al especialista ' . $e->getMessage()]);
+            return redirect()->back()->withInput()->withErrors(['error' => 'Error al crear el especialista. Por favor intenta de nuevo.']);
         }
     }
 }

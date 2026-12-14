@@ -4,10 +4,13 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use App\Models\Concerns\PerteneceAlUsuario;
 
 class EstadoSesion extends Model
 {
-    use HasFactory;
+    use HasFactory, PerteneceAlUsuario;
+
+    public const RUTA_PACIENTE = 'sesion.paciente';
 
     protected $table = 'EstadosSesiones'; // Nombre de la tabla
     protected $primaryKey = 'id_estado'; // Clave primaria

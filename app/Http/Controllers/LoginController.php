@@ -10,23 +10,6 @@ use Illuminate\Support\Facades\Auth;
 
 class LoginController extends Controller
 {
-    //
-    public function registrar(Request $request)
-    {
-        // Validar datos
-
-        $usuario = new User();
-        $usuario->name = $request->signup->firstname . ' ' . $request->signup->lastname;
-        //$usuario->email = $request->signup->email;
-        $usuario->password = Hash::make($request->signup->password);
-
-        $usuario->save();
-
-        Auth::login($usuario);
-
-        return redirect(route('index'));
-    }
-
     public function login(Request $request)
     {
         //dd($request->input('username'), $request->input('password'));
@@ -38,11 +21,11 @@ class LoginController extends Controller
             'password' => $request->password
         ];
 
-        if (Auth::attempt($credenciales)) {
+        if (Auth::attempt($credenciales, $request->boolean('remember'))) {
             $request->session()->regenerate();
             return redirect()->intended(route('index'));
         } else {
-            return redirect(route('inicio'))->withErrors(['error' => 'Usuario o Contraseña invalido. Por favor intenta de nuevo.']);
+            return redirect(route('inicio'))->withInput($request->only('username'))->withErrors(['error' => 'Email o contraseña incorrectos. Por favor intenta de nuevo.']);
         }
     }
 

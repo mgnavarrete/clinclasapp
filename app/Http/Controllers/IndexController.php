@@ -82,9 +82,7 @@ class IndexController extends Controller
             ->whereIn('estado', ['pendiente', 'atrasado'])
             ->get();
 
-        $apoderados = Tutor::with(['Paciente' => function ($query) {
-            $query->where('id_user', Auth::user()->id);
-        }])->get();
+        $apoderados = Tutor::delUsuario()->get();
 
         // Próximas sesiones (semana actual)
         $inicioSemana = Carbon::now('America/Santiago')->today();
@@ -121,36 +119,12 @@ class IndexController extends Controller
             $proximasReuniones = collect([]);
         }
 
-        for ($i = 5; $i >= 0; $i--) {
-            $mes = Carbon::now()->subMonths($i)->format('Y-m');
-            $mesLabel = Carbon::now()->subMonths($i)->format('F Y');
-
-            $ingreso = Pago::whereHas('paciente', function ($query) {
-                $query->where('id_user', Auth::user()->id);
-            })
-                ->where('mes', 'LIKE', $mes . '%')
-                ->where('estado', 'pagado')
-                ->sum('valor_total');
-
-            $sesiones = EstadoSesion::whereHas('sesion.paciente', function ($query) {
-                $query->where('id_user', Auth::user()->id);
-            })
-                ->where('fecha', 'LIKE', $mes . '%')
-                ->where('estado', 'realizada')
-                ->count();
-
-            // Sesiones Pendientes de la semana actual
-            $inicioSemana = Carbon::now('America/Santiago')->startOfWeek();
-            $finSemana = Carbon::now('America/Santiago')->endOfWeek();
-
-            $sesionesPendientes = EstadoSesion::whereHas('sesion.paciente', function ($query) {
-                $query->where('id_user', Auth::user()->id);
-            })
-                ->where('fecha', '>', Carbon::today())
-                ->where('fecha', '<=', $finSemana)
-                ->where('estado', 'pendiente')
-                ->count();
-        }
+        // Sesiones pendientes que quedan esta semana (desde mañana)
+        $sesionesPendientes = EstadoSesion::delUsuario()
+            ->where('fecha', '>', Carbon::today('America/Santiago'))
+            ->where('fecha', '<=', Carbon::now('America/Santiago')->endOfWeek())
+            ->where('estado', 'pendiente')
+            ->count();
 
         // Pasar los datos a la vista
         return view('pages.index', compact(
@@ -170,16 +144,6 @@ class IndexController extends Controller
     }
     public function actualizarPagos()
     {
-        $now = Carbon::now('America/Santiago');
-        $mesAnteAnterior = $now->copy()->subMonth(2)->startOfMonth()->format('Y-m-d');
-
-        $pagosPendientes = Pago::where('estado', 'pendiente')
-            ->where('mes', $mesAnteAnterior)
-            ->get();
-
-        foreach ($pagosPendientes as $pago) {
-            $pago->estado = 'atrasado';
-            $pago->save();
-        }
+        Pago::marcarAtrasados();
     }
 }

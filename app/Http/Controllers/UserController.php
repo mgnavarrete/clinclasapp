@@ -40,7 +40,7 @@ class UserController extends Controller
 
                 return redirect()->route('administracion')->with('success', 'Usuario creado con exito. Se le asigna rol.');
             } catch (\Exception $e) {
-                return redirect()->back()->withInput()->withErrors(['error' => 'Usuario creado, pero hubo un error al tratar de asignarle el rol: ' . $e->getMessage()]);
+                return redirect()->back()->withInput()->withErrors(['error' => 'Usuario creado, pero hubo un error al tratar de asignarle el rol. Por favor intenta de nuevo.']);
             }
         } catch (\Exception $e) {
             logger()->error('User creation error: ' . $e->getMessage()); // Log the error

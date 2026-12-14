@@ -14,8 +14,8 @@
         }
 
         .adentu-sidebar {
-            width: 500px;
-            height: 100%;
+            max-width: 100%;
+            height: auto;
             vertical-align: middle;
             display: inline-block;
         }
@@ -32,12 +32,12 @@
                 <div class="col-xxl-4 col-xl-5 col-lg-5 col-md-6 col-sm-8 col-12">
                     <div class="my-5 d-flex justify-content-center">
                         <a href="{{route('index')}}">
-                            <img style="width: 350px;" src="{{asset('build/assets/images/brand-logos/adentu-sidebar.png')}}" alt="logo" class="adentu-sidebar">
-                            <img style="width: 350px;" src="{{asset('build/assets/images/brand-logos/desktop-dark.png')}}" alt="logo" class="desktop-dark">
+                            <img style="width: 350px; max-width: 100%; height: auto;" src="{{asset('build/assets/images/brand-logos/adentu-sidebar.png')}}" alt="Norma Tapia Retamal - Psicopedagogía y Neuropsicología" class="adentu-sidebar">
+                            <img style="width: 350px; max-width: 100%; height: auto;" src="{{asset('build/assets/images/brand-logos/desktop-dark.png')}}" alt="Norma Tapia Retamal" class="desktop-dark">
                         </a>
                     </div>
                     <div class="card custom-card">
-                        <div class="card-body p-5">
+                        <div class="card-body p-4 p-sm-5">
                             <p class="h5 fw-semibold mb-2 text-center">Iniciar Sesión</p>
                             <p class="mb-4 text-muted op-7 fw-normal text-center">¡Bienvenido!</p>
                             <div class="row gy-3">
@@ -45,20 +45,20 @@
                                     @csrf
                                     <div class="col-xl-12">
                                         <label for="username" class="form-label text-default">Email</label>
-                                        <input type="text" class="form-control form-control-lg" id="username" name="username" placeholder="nombre de usuario">
+                                        <input type="email" class="form-control form-control-lg" id="username" name="username" placeholder="tu@correo.cl" value="{{ old('username') }}" autocomplete="username" required autofocus>
                                     </div>
                                     <div class="col-xl-12 mb-2">
                                         <br>
                                         <!--label for="password" class="form-label text-default d-block">Contraseña<a href="{{ url('resetpassword-basic') }}" class="float-end text-danger">¿Olvidó su contraseña?</a></label-->
                                         <div class="input-group">
-                                            <input type="password" class="form-control form-control-lg" id="password" name="password" placeholder="contraseña">
-                                            <button class="btn btn-light" type="button" onclick="createpassword('password',this)" id="button-addon2"><i class="ri-eye-off-line align-middle"></i></button>
+                                            <input type="password" class="form-control form-control-lg" id="password" name="password" placeholder="contraseña" autocomplete="current-password" required>
+                                            <button class="btn btn-light" type="button" onclick="createpassword('password',this)" id="button-addon2" aria-label="Mostrar u ocultar contraseña"><i class="ri-eye-off-line align-middle"></i></button>
                                         </div>
                                         <div class="mt-2">
                                             <div class="form-check">
-                                                <input class="form-check-input" type="checkbox" value="" id="defaultCheck1">
-                                                <label class="form-check-label text-muted fw-normal" for="defaultCheck1">
-                                                    ¿Recordar contraseña?
+                                                <input class="form-check-input" type="checkbox" value="1" name="remember" id="remember">
+                                                <label class="form-check-label text-muted fw-normal" for="remember">
+                                                    Mantener sesión iniciada
                                                 </label>
                                             </div>
                                         </div>
@@ -69,7 +69,7 @@
                                         <button type="submit" class="btn btn-lg btn-primary" id="btnInicio">Iniciar sesión</button>
                                     </div>
                                     @if ($errors->any())
-                                        <div class="alert alert-danger">
+                                        <div class="alert alert-danger mt-3 mb-0" role="alert">
                                             {{ $errors->first('error') }}
                                         </div>
                                     @endif

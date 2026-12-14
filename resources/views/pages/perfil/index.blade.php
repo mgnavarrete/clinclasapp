@@ -31,8 +31,6 @@
     </div>
     <!-- Page Header Close -->
     @php
-        $coverImageNumber = rand(1, 6);
-        $avatarImageNumber =  rand(1, 15);
     @endphp
   
     <!-- Start::row-1 -->
@@ -42,9 +40,7 @@
                 <div class="card-body p-0">
                     <div class="d-sm-flex align-items-top p-4 border-bottom-0 main-profile-cover">
                         <div>
-                            <span class="avatar avatar-xxl avatar-rounded online me-3">
-                                <img src="https://laravelui.spruko.com/ynex/build/assets/images/faces/{{ $avatarImageNumber }}.jpg" alt="">
-                            </span>
+                            <x-avatar :nombre="Auth::user()->name" size="avatar-xxl" class="me-3 fs-24" />
 
                             
                         </div>

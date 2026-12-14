@@ -1,6 +1,9 @@
 @extends('layouts.master')
 
 @section('styles')
+<style>
+    .alumno-cover { background: linear-gradient(135deg, #1F4E6B 0%, #3F8A9C 55%, #8FC1B5 100%); }
+</style>
       
 @endsection
 
@@ -67,17 +70,17 @@
                         @php
                         $apoderadosPaciente = $paciente->tutores;
                         $edadPaciente = \Carbon\Carbon::parse($paciente->fecha_nacimiento)->age;
-                        $coverImageNumber = rand(1, 6);
-                        $avatarImageNumber = $paciente->sexo === 'Mujer' ? rand(1, 8) : rand(9, 15);
-                        $sesionesPaciente = collect($sesiones)->where('id_paciente', $paciente->id_paciente);
+                        // Sesión vigente: la del año en curso que no esté eliminada (tipo null = eliminada)
+                        $sesionesVigentes = $sesiones->where('id_paciente', $paciente->id_paciente)->whereNotNull('tipo');
+                        $sesion = $sesionesVigentes->where('year', now('America/Santiago')->year)->sortByDesc('id_sesion')->first()
+                            ?? $sesionesVigentes->sortByDesc('year')->first();
+                        $tieneHorario = $sesion && $sesion->dia_semana && $sesion->dia_semana !== 'no definido' && $sesion->hora_inicio !== '00:00:00';
                         @endphp
                         <div class="col-xxl-4 col-xl-6 col-lg-6 col-md-6 col-sm-12">
                             <div class="card custom-card team-member-card" style="height: 280px;">
                                 <div class="teammember-cover-image">
-                                    <img src="https://laravelui.spruko.com/ynex/build/assets/images/media/team-covers/{{ $coverImageNumber }}.jpg" class="card-img-top" alt="...">
-                                    <span class="avatar avatar-xl avatar-rounded">
-                                        <img src="https://laravelui.spruko.com/ynex/build/assets/images/faces/{{ $avatarImageNumber }}.jpg" alt="">
-                                    </span>
+                                    <div class="card-img-top alumno-cover"></div>
+                                    <x-avatar :nombre="$paciente->nombre" size="avatar-xl" class="fs-18" />
                                 </div>
                                 <div class="card-body p-0">
                                     <div class="d-flex flex-wrap align-item-center mt-0 justify-content-between border-bottom p-3">
@@ -108,21 +111,19 @@
                                         <div class="text-center p-3 my-auto">
                                             <p class="fw-semibold mb-0">Día</p>
                                             <span class="text-muted fs-12">
-                                                @foreach ($sesionesPaciente as $sesion)
-                                                    {{ $sesion ? ($sesion->dia_semana ? ucfirst($sesion->dia_semana) : 'N/A') : 'N/A' }} 
-                                                @endforeach
+                                                {{ $tieneHorario ? ucfirst($sesion->dia_semana) : 'Sin definir' }}
                                             </span>
                                         </div>
                                         <div class="text-center p-3 my-auto">
                                             <p class="fw-semibold mb-0">Hora</p>
                                             <span class="text-muted fs-12">
-                                                {{ $sesion ? ($sesion->hora_inicio ? \Carbon\Carbon::parse($sesion->hora_inicio)->format('H:i') : 'N/A') : 'N/A' }}
+                                                {{ $tieneHorario ? \Carbon\Carbon::parse($sesion->hora_inicio)->format('H:i') : '—' }}
                                             </span>
                                         </div>
                                         <div class="text-center p-3 my-auto">
                                             <p class="fw-semibold mb-0">Valor</p>
                                             <span class="text-muted fs-12">
-                                                {{ $sesion ? '$' . number_format($sesion->valor, 0, ',', '.') : 'N/A' }}
+                                                {{ $sesion && $sesion->valor ? '$' . number_format($sesion->valor, 0, ',', '.') : '—' }}
                                             </span>
                                         </div>
                                     </div>

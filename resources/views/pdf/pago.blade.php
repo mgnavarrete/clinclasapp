@@ -266,7 +266,6 @@
                                 <tbody>
                                     
     
-                                    <script>console.log({{$eventos}})</script>
                                     @foreach ($eventos as $evento)
                                     @php
                                         $estadoLabel = $evento['estado'] === 'realizada-sin-costo'

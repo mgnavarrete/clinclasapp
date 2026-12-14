@@ -113,7 +113,7 @@
             events: [
                 @foreach($estadoSesiones as $sesion)
                 {
-                    title: '📓 {{ $sesion->sesion->paciente->nombre }}',
+                    title: @json('📓 ' . $sesion->sesion->paciente->nombre),
                     start: '{{ $sesion->fecha }}T{{ $sesion->hora_inicio }}',
                     end: '{{ $sesion->fecha }}T{{ $sesion->hora_final }}',
                     color: '{{ $sesion->estado == "cancelada" || $sesion->estado == "no avisó" ? "#ff0000" : ($sesion->estado == "realizada" ? "#28a745" : "#007bff") }}',
@@ -125,9 +125,9 @@
                 @endforeach
                 @foreach($reuniones as $reunion)
                 {
-                    title: '📋{{ $reunion->paciente->nombre }}',
+                    title: @json('📋 ' . $reunion->paciente->nombre),
                     start: '{{ $reunion->fecha }}T{{ $reunion->hora_inicio }}',
-                    end: '{{ $reunion->fecha }}T{{ $reunion->hora_fin }}',
+                    end: '{{ $reunion->fecha }}T{{ $reunion->hora_final }}',
                     color: '{{ $reunion->estado == "cancelada" ? "#ff0000" : (in_array($reunion->estado, ["realizada", "realizada-sin-costo"]) ? "#28a745" : "#6f42c1") }}',
                     display: 'block',
                     id: '{{ $reunion->id_reunion }}',
@@ -136,7 +136,7 @@
                 @endforeach
                 @foreach($pacientes as $paciente)
                 {
-                    title: '🎂 {{ $paciente->nombre }}',
+                    title: @json('🎂 ' . $paciente->nombre),
                     start: '{{ $currentYear }}-{{ \Carbon\Carbon::parse($paciente->fecha_nacimiento)->format("m-d") }}',
                     color: '#fd7e14',
                     display: 'block',

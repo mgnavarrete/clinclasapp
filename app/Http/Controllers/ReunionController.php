@@ -35,6 +35,9 @@ class ReunionController extends Controller
 
     public function create(Request $request, $id)
     {
+        // El alumno debe pertenecer al usuario conectado
+        Paciente::delUsuario()->findOrFail($id);
+
         // Validar los datos del formulario
         $validatedData = $request->validate([
 
@@ -70,7 +73,7 @@ class ReunionController extends Controller
             return redirect()->route('pacientes.show', $id)->with('success', 'Reunión creada exitosamente.');
         } catch (\Exception $e) {
             logger()->error('Error al crear la reunión: ' . $e->getMessage());
-            return redirect()->back()->withInput()->withErrors(['error' => 'Error al crear la reunión. ' . $e->getMessage()]);
+            return redirect()->back()->withInput()->withErrors(['error' => 'Error al crear la reunión. Por favor intenta de nuevo.']);
         }
     }
 
@@ -82,7 +85,7 @@ class ReunionController extends Controller
         ]);
 
         try {
-            $reunion = Reunion::findOrFail($id);
+            $reunion = Reunion::delUsuario()->findOrFail($id);
             $reunion->update([
                 'estado' => $validatedData['estado'],
                 'notas' => $validatedData['notas'] ?? null,
@@ -92,7 +95,7 @@ class ReunionController extends Controller
             return redirect()->route('pacientes.show', $reunion->id_paciente)->with('success', 'Reunión actualizada exitosamente.');
         } catch (\Exception $e) {
             logger()->error('Error al actualizar la reunión: ' . $e->getMessage());
-            return redirect()->back()->withInput()->withErrors(['error' => 'Error al actualizar la reunión. ' . $e->getMessage()]);
+            return redirect()->back()->withInput()->withErrors(['error' => 'Error al actualizar la reunión. Por favor intenta de nuevo.']);
         }
     }
 
@@ -104,7 +107,7 @@ class ReunionController extends Controller
         ]);
 
         try {
-            $reunion = Reunion::findOrFail($id_reunion);
+            $reunion = Reunion::delUsuario()->findOrFail($id_reunion);
             $reunion->update([
                 'estado' => $validatedData['estado'],
                 'notas' => $validatedData['notas'] ?? null,
@@ -114,7 +117,7 @@ class ReunionController extends Controller
             return redirect()->route('pagos.show', $id_pago)->with('success', 'Reunión actualizada exitosamente.');
         } catch (\Exception $e) {
             logger()->error('Error al actualizar la reunión: ' . $e->getMessage());
-            return redirect()->back()->withInput()->withErrors(['error' => 'Error al actualizar la reunión. ' . $e->getMessage()]);
+            return redirect()->back()->withInput()->withErrors(['error' => 'Error al actualizar la reunión. Por favor intenta de nuevo.']);
         }
     }
 
@@ -126,7 +129,7 @@ class ReunionController extends Controller
         ]);
 
         try {
-            $reunion = Reunion::findOrFail($id);
+            $reunion = Reunion::delUsuario()->findOrFail($id);
             $reunion->update([
                 'estado' => $validatedData['estado'],
                 'notas' => $validatedData['notas'] ?? null,
@@ -136,7 +139,7 @@ class ReunionController extends Controller
             return redirect()->route('calendario.index')->with('success', 'Reunión actualizada exitosamente.');
         } catch (\Exception $e) {
             logger()->error('Error al actualizar la reunión: ' . $e->getMessage());
-            return redirect()->back()->withInput()->withErrors(['error' => 'Error al actualizar la reunión. ' . $e->getMessage()]);
+            return redirect()->back()->withInput()->withErrors(['error' => 'Error al actualizar la reunión. Por favor intenta de nuevo.']);
         }
     }
 
@@ -148,7 +151,7 @@ class ReunionController extends Controller
         ]);
 
         try {
-            $reunion = Reunion::findOrFail($id);
+            $reunion = Reunion::delUsuario()->findOrFail($id);
             $reunion->update([
                 'estado' => $validatedData['estado'],
                 'notas' => $validatedData['notas'] ?? null,
@@ -158,7 +161,7 @@ class ReunionController extends Controller
             return redirect()->route('index')->with('success', 'Reunión actualizada exitosamente.');
         } catch (\Exception $e) {
             logger()->error('Error al actualizar la reunión: ' . $e->getMessage());
-            return redirect()->back()->withInput()->withErrors(['error' => 'Error al actualizar la reunión. ' . $e->getMessage()]);
+            return redirect()->back()->withInput()->withErrors(['error' => 'Error al actualizar la reunión. Por favor intenta de nuevo.']);
         }
     }
 }

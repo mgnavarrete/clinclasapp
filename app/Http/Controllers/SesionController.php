@@ -34,7 +34,7 @@ class SesionController extends Controller
         ]);
 
         try {
-            $sesion = Sesion::findOrFail($id);
+            $sesion = Sesion::delUsuario()->findOrFail($id);
 
             // Obtener datos originales para comparar cambios
             $diaOriginal = $sesion->dia_semana;
@@ -183,7 +183,7 @@ class SesionController extends Controller
 
         ]);
         try {
-            $sesion = Sesion::findOrFail($id);
+            $sesion = Sesion::delUsuario()->findOrFail($id);
 
             $sesion->update([
                 'dia_semana' => $validatedData['dia'],
@@ -202,7 +202,6 @@ class SesionController extends Controller
             $primerDiaMes = $fechaActual->copy()->startOfMonth();
             // Obtener el último día del mes actual
             $ultimoDiaMes = $fechaActual->copy()->endOfMonth();
-            echo "<script>console.log($sesion->id_sesion);</script>";
             // Iterar sobre los meses de marzo a diciembre
             for ($mes = 3; $mes <= 12; $mes++) {
                 // Establecer el primer y último día del mes actual
@@ -239,7 +238,7 @@ class SesionController extends Controller
     public function delete($id)
     {
         try {
-            $sesion = Sesion::findOrFail($id);
+            $sesion = Sesion::delUsuario()->findOrFail($id);
             $pacienteId = $sesion->id_paciente;
 
             logger()->info("Iniciando eliminación de citas futuras de sesión", [
@@ -321,7 +320,7 @@ class SesionController extends Controller
                 'trace' => $e->getTraceAsString()
             ]);
             return redirect()->back()
-                ->withErrors(['error' => 'Error al eliminar la sesión: ' . $e->getMessage()]);
+                ->withErrors(['error' => 'Error al eliminar la sesión. Por favor intenta de nuevo.']);
         }
     }
 }
