@@ -282,3 +282,25 @@ a:hover { color: var(--cc-navy); }
     .cc-kpi .badge { float: none !important; margin: .35rem 0 0; font-size: .65rem; }
     .cc-kpi .fs-20 { font-size: 1.15rem !important; }
 }
+
+/* ---------- Inicio: "Hoy" y listas ---------- */
+.cc-hoy .card-title .badge { font-size: .72rem; vertical-align: middle; }
+.cc-evento { border-bottom: 1px solid var(--default-border); }
+.cc-evento:last-child { border-bottom: 0; }
+.cc-evento .cc-hora { min-width: 3.4rem; color: var(--cc-navy); }
+.cc-evento-ahora { background: linear-gradient(90deg, rgba(46, 154, 120, .10), transparent 60%); box-shadow: inset 3px 0 0 var(--cc-sage); }
+.cc-acciones .btn { padding: .3rem .55rem; }
+.cc-fila { transition: background-color .15s ease; }
+.cc-fila:hover { background-color: #F7F4EE; }
+.cc-fila:last-child { border-bottom: 0 !important; }
+@media (max-width: 575.98px) {
+    .cc-evento .ms-auto { margin-left: 0 !important; width: 100%; justify-content: flex-end; }
+}
+
+/* ---------- Ficha del alumno ---------- */
+.cc-progreso { height: .7rem; border-radius: 999px; background: #EEF3F4; }
+.cc-progreso .progress-bar:first-child { border-radius: 999px 0 0 999px; }
+.cc-apoderado { border: 1px solid var(--default-border); border-radius: var(--cc-radius-sm); padding: .75rem; }
+.btn-success-light { background: rgba(46, 154, 120, .12); color: #1F7A5E; border: 0; }
+.btn-success-light:hover { background: rgba(46, 154, 120, .22); color: #17614A; }
+.cc-lista-sesiones .cc-evento { border-bottom: 1px solid var(--default-border); }

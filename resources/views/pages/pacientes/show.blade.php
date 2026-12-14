@@ -66,6 +66,36 @@
                             
                         </div>
                     </div>
+                    @php
+                        $conteo = [
+                            'realizada' => $estadoSesiones->where('estado', 'realizada')->count(),
+                            'no avisó' => $estadoSesiones->where('estado', 'no avisó')->count(),
+                            'cancelada' => $estadoSesiones->where('estado', 'cancelada')->count(),
+                            'pendiente' => $estadoSesiones->where('estado', 'pendiente')->count(),
+                        ];
+                        $totalAnio = array_sum($conteo);
+                        $pct = fn ($n) => $totalAnio ? round($n * 100 / $totalAnio, 1) : 0;
+                    @endphp
+                    @if ($totalAnio > 0)
+                        <div class="px-4 pt-4 pb-3 border-bottom border-block-end-dashed">
+                            <div class="d-flex justify-content-between align-items-baseline mb-2">
+                                <p class="fs-15 mb-0 fw-semibold">Año {{ $currentYear }}</p>
+                                <span class="text-muted fs-12">{{ $conteo['realizada'] }} de {{ $totalAnio }} sesiones realizadas</span>
+                            </div>
+                            <div class="progress cc-progreso" role="img" aria-label="Realizadas {{ $conteo['realizada'] }}, no avisó {{ $conteo['no avisó'] }}, canceladas {{ $conteo['cancelada'] }}, pendientes {{ $conteo['pendiente'] }}">
+                                <div class="progress-bar" style="width: {{ $pct($conteo['realizada']) }}%; background: #2E9A78;"></div>
+                                <div class="progress-bar" style="width: {{ $pct($conteo['no avisó']) }}%; background: #9C6B98;"></div>
+                                <div class="progress-bar" style="width: {{ $pct($conteo['cancelada']) }}%; background: #D9675B;"></div>
+                                <div class="progress-bar" style="width: {{ $pct($conteo['pendiente']) }}%; background: #CFE3E8;"></div>
+                            </div>
+                            <div class="cc-leyenda mt-2">
+                                <span style="--c:#2E9A78">{{ $conteo['realizada'] }} realizadas</span>
+                                <span style="--c:#9C6B98">{{ $conteo['no avisó'] }} no avisó</span>
+                                <span style="--c:#D9675B">{{ $conteo['cancelada'] }} canceladas</span>
+                                <span style="--c:#CFE3E8">{{ $conteo['pendiente'] }} pendientes</span>
+                            </div>
+                        </div>
+                    @endif
                     <div class="p-4 border-bottom border-block-end-dashed">
                         <div class="mb-4">
                             <div class="d-flex flex-wrap align-item-center  justify-content-between">
@@ -177,31 +207,41 @@
                         </div>
                         <div class="text-muted">
                             <div class="row">
-                                @foreach ($apoderadosPaciente as $apoderado)
-                                    <div class="col-md-6">
-                                        <p class="mb-3">
-                                            <span class="avatar avatar-sm avatar-rounded me-2 bg-light text-muted">
-                                                <i class="bx bx-user align-middle fs-14"></i>
-                                            </span>
-                                            {{ $apoderado->nombre }}
-                                        </p>
-
-                                        <p class="mb-3 d-flex align-items-center">
-                                            <span class="avatar avatar-sm avatar-rounded me-2 bg-light text-muted">
-                                                <i class="ri-mail-line align-middle fs-14"></i>
-                                            </span>
-                                            <span class="text-truncate" style="max-width: 250px;">
-                                                {{ \Illuminate\Support\Str::limit($apoderado->mail, 50, '...') }}
-                                            </span>
-                                        </p>
-                                        <p class="mb-3">
-                                            <span class="avatar avatar-sm avatar-rounded me-2 bg-light text-muted">
-                                                <i class="ri-phone-line align-middle fs-14"></i>
-                                            </span>
-                                            {{ $apoderado->telefono }}
-                                        </p>
+                                @forelse ($apoderadosPaciente as $apoderado)
+                                    @php
+                                        $wa = \App\Support\Telefono::whatsapp($apoderado->telefono);
+                                        $tel = \App\Support\Telefono::tel($apoderado->telefono);
+                                    @endphp
+                                    <div class="col-sm-6 col-lg-12 col-xxl-6 mb-3">
+                                        <div class="cc-apoderado h-100">
+                                            <div class="d-flex align-items-center gap-2 mb-1">
+                                                <x-avatar :nombre="$apoderado->nombre" size="avatar-sm" />
+                                                <div class="fw-semibold text-dark text-truncate">{{ $apoderado->nombre }}</div>
+                                            </div>
+                                            @if ($apoderado->telefono)
+                                                <div class="fs-12 text-muted">{{ $apoderado->telefono }}</div>
+                                            @endif
+                                            @if ($apoderado->mail)
+                                                <div class="fs-12 text-muted text-truncate" title="{{ $apoderado->mail }}">{{ $apoderado->mail }}</div>
+                                            @endif
+                                            <div class="d-flex flex-wrap gap-1 mt-2">
+                                                @if ($wa)
+                                                    <a href="{{ $wa }}" target="_blank" rel="noopener" class="btn btn-sm btn-success-light" title="Escribir por WhatsApp"><i class="ri-whatsapp-line me-1"></i>WhatsApp</a>
+                                                    <a href="{{ $tel }}" class="btn btn-sm btn-light" title="Llamar" aria-label="Llamar a {{ $apoderado->nombre }}"><i class="ri-phone-line"></i></a>
+                                                @endif
+                                                @if ($apoderado->mail)
+                                                    <a href="mailto:{{ $apoderado->mail }}" class="btn btn-sm btn-light" title="Enviar correo" aria-label="Enviar correo a {{ $apoderado->nombre }}"><i class="ri-mail-line"></i></a>
+                                                @endif
+                                                <button type="button" class="btn btn-sm btn-light" data-bs-toggle="modal" data-bs-target="#editTutor"
+                                                        data-accion="{{ route('tutores.update', $apoderado->id_tutor) }}"
+                                                        data-nombre="{{ $apoderado->nombre }}" data-telefono="{{ $apoderado->telefono }}" data-mail="{{ $apoderado->mail }}"
+                                                        title="Editar apoderado" aria-label="Editar a {{ $apoderado->nombre }}"><i class="ri-pencil-line"></i></button>
+                                            </div>
+                                        </div>
                                     </div>
-                                @endforeach
+                                @empty
+                                    <div class="col-12 fs-13">No hay apoderados registrados.</div>
+                                @endforelse
                             </div>
                         </div>
                     </div>
@@ -313,8 +353,8 @@
                                 </button>
                             @endif
                             <div class="dropdown">
-                                <button class="btn btn-light btn-wave waves-effect waves-light px-2" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-                                    <i class="ti ti-plus fs-18"></i>
+                                <button class="btn btn-primary btn-wave waves-effect waves-light" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                    <i class="ti ti-plus me-1"></i>Agendar
                                 </button>
                                 <ul class="dropdown-menu">
                                     <li><a class="dropdown-item" href="#" data-bs-toggle="modal" data-bs-target="#agendarReunion">Agendar Reunión</a></li>
@@ -334,56 +374,39 @@
                                         return \Carbon\Carbon::parse($estado->fecha)->isCurrentMonth();
                                     });
                                 @endphp
-                                <div class="row d-flex align-items-stretch">
+                                <div class="cc-lista-sesiones">
                                     @forelse ($sesionesMesActual as $estado)
-                                    <div class="col-md-6 d-flex">
-                                        <div class="card custom-card flex-fill
-                                            @if($estado->estado === 'realizada') task-completed-card
-                                            @elseif($estado->estado === 'pendiente') task-pending-card
-                                            @elseif($estado->estado === 'cancelada') task-inprogress-card
-                                            @elseif($estado->estado === 'no avisó') task-inprogress-card
-                                            @endif"
-                                            data-bs-toggle="modal" data-bs-target="#editEstado{{ $estado->id_estado }}">
-                                            <div class="card-body">
-                                                <div class="d-flex justify-content-between flex-wrap gap-2">
-                                                    <div>
-                                                        <p class="fw-semibold mb-3 d-flex align-items-center">
-                                                            <a><i class="ri-bill-line fs-16 op-5 me-1 text-muted"></i></a>
-                                                            {{ ucfirst(\Carbon\Carbon::parse($estado->fecha)->translatedFormat('l')) }} {{ \Carbon\Carbon::parse($estado->fecha)->format('j') }} de {{ ucfirst(\Carbon\Carbon::parse($estado->fecha)->translatedFormat('F')) }} de {{ \Carbon\Carbon::parse($estado->hora_inicio)->format('H:i') }} - {{ \Carbon\Carbon::parse($estado->hora_final)->format('H:i') }}
-                                                        </p>
-
-                                                        <p class="mb-3">Estado Sesión: <span class="fs-12 mb-1 fw-semibold
-                                                            @if($estado->estado === 'realizada') text-success 
-                                                            @elseif($estado->estado === 'pendiente') text-secondary
-                                                            @elseif($estado->estado === 'cancelada') text-danger
-                                                            @elseif($estado->estado === 'no avisó') text-warning
-                                                            @endif">
-                                                              {{ ucfirst($estado->estado) }}
-                                                        </span>
-                                                        </p>                                                    
-                                                        
-                                                        <p class="mb-0">Notas : 
-                                                            <span class="fs-12 mb-1 text-muted">{{ empty($estado->notas) ? 'No hay notas todavía.' : $estado->notas }}</span>
-                                                        </p>
-                                                    </div>                                            
-                                                </div> 
+                                        @php
+                                            $fecha = \Carbon\Carbon::parse($estado->fecha);
+                                            $badge = match ($estado->estado) {
+                                                'realizada' => 'bg-success', 'cancelada' => 'bg-danger', 'no avisó' => 'bg-secondary', default => 'bg-warning',
+                                            };
+                                        @endphp
+                                        <div class="cc-evento d-flex flex-wrap align-items-center gap-3 py-3 {{ $fecha->isToday() ? 'cc-evento-ahora' : '' }}">
+                                            <div class="cc-hora text-center">
+                                                <div class="fw-bold">{{ ucfirst($fecha->locale('es')->translatedFormat('D j')) }}</div>
+                                                <div class="text-muted fs-11">{{ \Carbon\Carbon::parse($estado->hora_inicio)->format('H:i') }}–{{ \Carbon\Carbon::parse($estado->hora_final)->format('H:i') }}</div>
+                                            </div>
+                                            <div class="flex-fill" style="min-width: 9rem;">
+                                                <span class="badge {{ $badge }}">{{ ucfirst($estado->estado) }}</span>
+                                                <div class="fs-12 text-muted mt-1">{{ $estado->notas ?: 'Sin notas' }}</div>
+                                            </div>
+                                            <div class="d-flex align-items-center gap-2 ms-auto">
+                                                @include('pages.partials.acciones-rapidas', ['tipo' => 'sesion', 'id' => $estado->id_estado, 'estado' => $estado->estado, 'notas' => $estado->notas, 'volver' => 'ficha'])
+                                                <button type="button" class="btn btn-sm btn-light" data-bs-toggle="modal" data-bs-target="#editEstado{{ $estado->id_estado }}" title="Notas y detalle"><i class="ti ti-dots"></i></button>
                                             </div>
                                         </div>
-                                    </div>
                                     @empty
-                                    <div class="col-12">
                                         <div class="alert alert-info mb-0">
                                             <i class="ri-information-line me-1"></i>No hay sesiones registradas este mes.
                                         </div>
-                                    </div>
                                     @endforelse
-                                  
                                 </div>
                                 
                             </div>
                             <div class="tab-pane fade p-0 border-0 h-100" id="reuniones-tab-pane"
                                 role="tabpanel" aria-labelledby="reuniones-tab" tabindex="0">
-                                <div class="row d-flex align-items-stretch" style="overflow-x: auto; white-space: nowrap;">
+                                <div class="row d-flex align-items-stretch">
                                     @foreach ($reuniones as $reunion)
                                     
                                     <div class="col-md-6 d-flex">
@@ -476,7 +499,7 @@
                                         return !\Carbon\Carbon::parse($estado->fecha)->isCurrentMonth();
                                     });
                                 @endphp
-                                <div class="row d-flex align-items-stretch" style="overflow-x: auto; white-space: nowrap;">
+                                <div class="row d-flex align-items-stretch">
                                     @forelse ($sesionesRestoAnio as $estado)
                                     <div class="col-md-6 d-flex">
                                         <div class="card custom-card flex-fill

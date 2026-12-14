@@ -27,7 +27,7 @@
                                             {{ ucfirst(\Carbon\Carbon::parse($estado->fecha)->translatedFormat('l')) }} {{ \Carbon\Carbon::parse($estado->fecha)->format('j') }} de {{ ucfirst(\Carbon\Carbon::parse($estado->fecha)->translatedFormat('F')) }}
                                             <br>
                                             <i class="ri-time-line me-1"></i>
-                                            {{ \Carbon\Carbon::parse($estado->hora_inicio)->format('H:i') }} a {{ \Carbon\Carbon::parse($estado->hora_fin)->format('H:i') }}
+                                            {{ \Carbon\Carbon::parse($estado->hora_inicio)->format('H:i') }} a {{ \Carbon\Carbon::parse($estado->hora_final)->format('H:i') }}
                                         </p>
                                     </div>
                                     <div class="col-md-4 text-end">

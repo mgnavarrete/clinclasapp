@@ -84,10 +84,9 @@ class IndexController extends Controller
 
         $apoderados = Tutor::delUsuario()->get();
 
-        // Próximas sesiones (semana actual)
-        $inicioSemana = Carbon::now('America/Santiago')->today();
-
-        $finSemana = Carbon::now('America/Santiago')->endOfWeek();
+        // Próximos eventos: hoy y los 7 días siguientes
+        $inicioSemana = Carbon::today('America/Santiago');
+        $finSemana = Carbon::today('America/Santiago')->addDays(7)->endOfDay();
 
         $proximasSesiones = EstadoSesion::with('sesion.paciente')
             ->whereHas('sesion.paciente', function ($query) {
@@ -126,6 +125,50 @@ class IndexController extends Controller
             ->where('estado', 'pendiente')
             ->count();
 
+        $hoy = Carbon::today('America/Santiago')->toDateString();
+
+        // Sesiones y reuniones de hoy (para marcarlas con un clic)
+        $eventosHoy = $proximasSesiones->where('fecha', $hoy)->map(fn ($e) => [
+            'tipo' => 'sesion', 'id' => $e->id_estado, 'modal' => 'editEstado' . $e->id_estado,
+            'paciente' => $e->sesion->paciente, 'hora_inicio' => $e->hora_inicio, 'hora_final' => $e->hora_final,
+            'estado' => $e->estado, 'notas' => $e->notas,
+        ])->concat($proximasReuniones->where('fecha', $hoy)->map(fn ($r) => [
+            'tipo' => 'reunion', 'id' => $r->id_reunion, 'modal' => 'editReunion' . $r->id_reunion,
+            'paciente' => $r->paciente, 'hora_inicio' => $r->hora_inicio, 'hora_final' => $r->hora_final,
+            'estado' => $r->estado, 'notas' => $r->notas,
+        ]))->sortBy('hora_inicio')->values();
+
+        // Sesiones de los últimos 30 días que siguen "pendiente" (afectan el cálculo de pagos)
+        $porMarcar = EstadoSesion::delUsuario()->with('sesion.paciente')
+            ->where('estado', 'pendiente')
+            ->where('fecha', '<', $hoy)
+            ->where('fecha', '>=', Carbon::today('America/Santiago')->subDays(30)->toDateString())
+            ->orderBy('fecha', 'desc')->orderBy('hora_inicio')
+            ->get();
+
+        // Cumpleaños en los próximos 7 días
+        $cumpleanos = Paciente::delUsuario()->whereNotNull('fecha_nacimiento')->get()
+            ->map(function ($p) {
+                $nac = Carbon::parse($p->fecha_nacimiento);
+                $hoyCl = Carbon::today('America/Santiago');
+                $proximo = $nac->copy()->year($hoyCl->year);
+                if ($proximo->lt($hoyCl)) {
+                    $proximo->addYear();
+                }
+                return ['paciente' => $p, 'fecha' => $proximo, 'edad' => $proximo->year - $nac->year];
+            })
+            ->filter(fn ($c) => $c['fecha']->lte(Carbon::today('America/Santiago')->addDays(7)))
+            ->sortBy('fecha')->values();
+
+        // Ingresos pagados de los últimos 6 meses (para el gráfico)
+        $ingresosMensuales = collect(range(5, 0))->map(function ($i) {
+            $mes = Carbon::now('America/Santiago')->startOfMonth()->subMonthsNoOverflow($i);
+            return [
+                'mes' => ucfirst($mes->locale('es')->translatedFormat('M')),
+                'total' => (int) Pago::delUsuario()->where('mes', $mes->toDateString())->where('estado', 'pagado')->sum('valor_total'),
+            ];
+        });
+
         // Pasar los datos a la vista
         return view('pages.index', compact(
             'totalPacientes',
@@ -139,7 +182,11 @@ class IndexController extends Controller
             'apoderados',
             'estadoSesionesRealizadas',
             'estadoSesionesRealizadasMesActual',
-            'proximasReuniones'
+            'proximasReuniones',
+            'eventosHoy',
+            'porMarcar',
+            'cumpleanos',
+            'ingresosMensuales'
         ));
     }
     public function actualizarPagos()

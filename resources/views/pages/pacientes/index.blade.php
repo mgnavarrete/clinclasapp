@@ -36,15 +36,22 @@
                         <div class="card custom-card">
                             <div class="card-body">
                                 <div class="team-header">
-                                    <div class="d-flex flex-wrap align-items-center justify-content-between">
-                                        <div class="h5 fw-semibold mb-0">Alumnos</div>
+                                    <div class="d-flex flex-wrap gap-3 align-items-center justify-content-between">
+                                        <div class="h5 fw-semibold mb-0">Alumnos <span class="badge bg-primary-transparent fs-12 align-middle" id="totalAlumnos">{{ $pacientes->total() }}</span></div>
                                         <div class="d-flex align-items-center">
-                                            <div class="input-group">
-                                                <form action="{{ route('pacientes.index') }}" method="GET" class="d-flex">
-                                                    <input type="text" name="search" class="form-control bg-light border-0" placeholder="Buscar alumno" aria-label="Buscar alumno" aria-describedby="search-team-member" value="{{ request('search') }}">
-                                                    <button class="btn btn-light" type="submit" id="search-team-member"><i class="ri-search-line text-muted"></i></button>
-                                                </form>
-                                            </div>
+                                            <form action="{{ route('pacientes.index') }}" method="GET" class="d-flex gap-2" id="filtrosAlumnos" role="search">
+                                                <div class="input-group">
+                                                    <span class="input-group-text bg-light border-0"><i class="ri-search-line text-muted"></i></span>
+                                                    <input type="text" inputmode="search" name="search" class="form-control bg-light border-0 text-start" placeholder="Nombre, colegio o curso" aria-label="Buscar alumno" value="{{ request('search') }}" autocomplete="off">
+                                                </div>
+                                                <select name="dia" class="form-select bg-light border-0" aria-label="Filtrar por día" style="max-width: 9.5rem;">
+                                                    <option value="">Todos los días</option>
+                                                    @foreach (['lunes', 'martes', 'miércoles', 'jueves', 'viernes'] as $d)
+                                                        <option value="{{ $d }}" @selected(request('dia') === $d)>{{ ucfirst($d) }}</option>
+                                                    @endforeach
+                                                </select>
+                                                <noscript><button class="btn btn-light" type="submit">Buscar</button></noscript>
+                                            </form>
                                             <a href="{{ route('pacientes.form') }}" class="btn btn-primary ms-2 text-nowrap"><i class="ti ti-user-plus me-1"></i><span class="d-none d-sm-inline">Nuevo alumno</span></a>
                                         </div>
                                     </div>
@@ -52,10 +59,11 @@
                             </div>
                         </div>
                     </div>
+                    <div class="col-12" id="listaAlumnos" aria-live="polite"><div class="row">
                     @if($pacientes->isEmpty())
                         <div class="col-12">
                             <div class="alert alert-warning text-center mb-3" role="alert">
-                                {{ request('search') ? 'No hay alumnos que coincidan con "' . request('search') . '".' : 'Aún no tienes alumnos inscritos.' }}
+                                {{ (request('search') || request('dia')) ? 'No hay alumnos que coincidan con la búsqueda.' : 'Aún no tienes alumnos inscritos.' }}
                             </div>
                         </div>
                     @else
@@ -65,6 +73,10 @@
                         $edadPaciente = \Carbon\Carbon::parse($paciente->fecha_nacimiento)->age;
                         // Sesión vigente: la del año en curso que no esté eliminada (tipo null = eliminada)
                         $sesionesVigentes = $sesiones->where('id_paciente', $paciente->id_paciente)->whereNotNull('tipo');
+                        // Si se filtra por día, muestra la sesión de ese día
+                        if (request('dia')) {
+                            $sesionesVigentes = $sesionesVigentes->where('dia_semana', request('dia'))->whenEmpty(fn () => $sesiones->where('id_paciente', $paciente->id_paciente)->whereNotNull('tipo'));
+                        }
                         $sesion = $sesionesVigentes->where('year', now('America/Santiago')->year)->sortByDesc('id_sesion')->first()
                             ?? $sesionesVigentes->sortByDesc('year')->first();
                         $tieneHorario = $sesion && $sesion->dia_semana && $sesion->dia_semana !== 'no definido' && $sesion->hora_inicio !== '00:00:00';
@@ -126,7 +138,8 @@
                         @endforeach
                     @endif
                     <div class="d-flex justify-content-end">
-                        <nav aria-label="Page navigation">
+                        @if ($pacientes->hasPages())
+                        <nav aria-label="Páginas de alumnos">
                             <ul class="pagination mb-3">
                                 {{-- Previous Page Link --}}
                                 @if ($pacientes->onFirstPage())
@@ -162,7 +175,9 @@
                                 @endif
                             </ul>
                         </nav>
+                        @endif
                     </div>
+                    </div></div>{{-- /#listaAlumnos --}}
                 </div>
             </div>
         </div>
@@ -171,6 +186,35 @@
 </div>
 @endsection
 @section('scripts')
+<script>
+    // Búsqueda instantánea: pide la misma página con los filtros y reemplaza solo la lista
+    (function () {
+        var form = document.getElementById('filtrosAlumnos');
+        if (!form || !window.fetch) return;
+        var timer, ultimo = null;
+        function buscar() {
+            var params = new URLSearchParams(new FormData(form));
+            [...params.keys()].forEach(function (k) { if (!params.get(k)) params.delete(k); });
+            var url = form.action + (params.toString() ? '?' + params : '');
+            if (url === ultimo) return;
+            ultimo = url;
+            document.getElementById('listaAlumnos').style.opacity = .5;
+            fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+                .then(function (r) { return r.text(); })
+                .then(function (html) {
+                    if (url !== ultimo) return; // llegó una respuesta vieja
+                    var doc = new DOMParser().parseFromString(html, 'text/html');
+                    document.getElementById('listaAlumnos').innerHTML = doc.getElementById('listaAlumnos').innerHTML;
+                    document.getElementById('totalAlumnos').textContent = doc.getElementById('totalAlumnos').textContent;
+                    history.replaceState(null, '', url);
+                })
+                .catch(function () { form.submit(); })
+                .finally(function () { document.getElementById('listaAlumnos').style.opacity = 1; });
+        }
+        form.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(buscar, 300); });
+        form.addEventListener('submit', function (e) { e.preventDefault(); buscar(); });
+    })();
+</script>
 
 
 

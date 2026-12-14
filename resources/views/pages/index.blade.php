@@ -31,6 +31,85 @@
     </div>
 <!-- Page Header Close -->
 
+
+    {{-- ======================= HOY ======================= --}}
+    <div class="row">
+        <div class="col-12">
+            <div class="card custom-card cc-hoy">
+                <div class="card-header d-flex flex-wrap gap-2 justify-content-between align-items-center">
+                    <div class="card-title mb-0">
+                        Hoy
+                        <span class="badge bg-primary-transparent ms-2">{{ $eventosHoy->count() }} {{ $eventosHoy->count() === 1 ? 'evento' : 'eventos' }}</span>
+                    </div>
+                    @if ($porMarcar->isNotEmpty())
+                        <a href="#por-marcar" class="btn btn-sm btn-outline-warning" data-bs-toggle="collapse" role="button" aria-expanded="false" aria-controls="por-marcar">
+                            <i class="ti ti-alert-circle me-1"></i>{{ $porMarcar->count() }} {{ $porMarcar->count() === 1 ? 'sesión pasada' : 'sesiones pasadas' }} sin marcar
+                        </a>
+                    @endif
+                </div>
+                <div class="card-body p-0">
+                    @forelse ($eventosHoy as $evento)
+                        @php
+                            $inicio = \Carbon\Carbon::parse($evento['hora_inicio']);
+                            $esAhora = now('America/Santiago')->format('H:i:s') >= $evento['hora_inicio'] && now('America/Santiago')->format('H:i:s') <= ($evento['hora_final'] ?: $evento['hora_inicio']);
+                        @endphp
+                        <div class="cc-evento d-flex flex-wrap align-items-center gap-3 px-3 px-md-4 py-3 {{ $esAhora ? 'cc-evento-ahora' : '' }}">
+                            <div class="cc-hora text-center">
+                                <div class="fw-bold fs-16">{{ $inicio->format('H:i') }}</div>
+                                @if ($evento['hora_final'] && $evento['hora_final'] !== '00:00:00')
+                                    <div class="text-muted fs-11">{{ \Carbon\Carbon::parse($evento['hora_final'])->format('H:i') }}</div>
+                                @endif
+                            </div>
+                            <x-avatar :nombre="$evento['paciente']->nombre ?? ''" size="avatar-md" />
+                            <div class="flex-fill" style="min-width: 10rem;">
+                                <a href="{{ route('pacientes.show', $evento['paciente']->id_paciente) }}" class="fw-semibold fs-15 d-block">{{ $evento['paciente']->nombre }}</a>
+                                <span class="text-muted fs-12">
+                                    {{ $evento['tipo'] === 'sesion' ? 'Sesión' : 'Reunión' }}
+                                    @if ($esAhora) · <span class="text-success fw-semibold">Ahora</span> @endif
+                                    @if ($evento['notas']) · <i class="ti ti-note"></i> {{ \Illuminate\Support\Str::limit($evento['notas'], 40) }} @endif
+                                </span>
+                            </div>
+                            <div class="d-flex align-items-center gap-2 ms-auto">
+                                @include('pages.partials.acciones-rapidas', ['tipo' => $evento['tipo'], 'id' => $evento['id'], 'estado' => $evento['estado'], 'notas' => $evento['notas']])
+                                <button type="button" class="btn btn-sm btn-light" data-bs-toggle="modal" data-bs-target="#{{ $evento['modal'] }}" title="Agregar notas o ver detalle">
+                                    <i class="ti ti-dots"></i>
+                                </button>
+                            </div>
+                        </div>
+                    @empty
+                        <div class="text-center text-muted py-5">
+                            <i class="ti ti-mood-smile fs-2 d-block mb-2"></i>
+                            No tienes sesiones ni reuniones agendadas para hoy.
+                        </div>
+                    @endforelse
+
+                    @if ($porMarcar->isNotEmpty())
+                        <div class="collapse border-top" id="por-marcar">
+                            <div class="px-3 px-md-4 pt-3 pb-1">
+                                <p class="fw-semibold mb-1">Sesiones pasadas sin marcar (últimos 30 días)</p>
+                                <p class="text-muted fs-12 mb-0">Los pagos del mes se calculan con las sesiones marcadas como realizadas o "no avisó".</p>
+                            </div>
+                            @foreach ($porMarcar as $estado)
+                                <div class="cc-evento d-flex flex-wrap align-items-center gap-3 px-3 px-md-4 py-2">
+                                    <div class="cc-hora text-center">
+                                        <div class="fw-bold">{{ ucfirst(\Carbon\Carbon::parse($estado->fecha)->locale('es')->translatedFormat('D j')) }}</div>
+                                        <div class="text-muted fs-11">{{ \Carbon\Carbon::parse($estado->hora_inicio)->format('H:i') }}</div>
+                                    </div>
+                                    <div class="flex-fill" style="min-width: 10rem;">
+                                        <a href="{{ route('pacientes.show', $estado->sesion->paciente->id_paciente) }}" class="fw-semibold">{{ $estado->sesion->paciente->nombre }}</a>
+                                    </div>
+                                    <div class="ms-auto">
+                                        @include('pages.partials.acciones-rapidas', ['tipo' => 'sesion', 'id' => $estado->id_estado, 'estado' => $estado->estado, 'notas' => $estado->notas])
+                                    </div>
+                                </div>
+                            @endforeach
+                        </div>
+                    @endif
+                </div>
+            </div>
+        </div>
+    </div>
+
     <div class="row d-flex align-items-stretch">
         <!-- Total de Pacientes -->
         <div class="col-6 col-lg-3 d-flex cc-kpi">
@@ -164,37 +243,15 @@
         </div>
     </div>
    
-    {{-- <div class="row d-flex align-items-stretch">
-        <div class="col-xl-12">
-            <div class="card custom-card">
-                <div class="card-header justify-content-between">
-                    <div class="card-title">Gráfica de Ingresos:</div>
-                </div>
-                <div class="card-body">
-      </div>
-            </div>
-        </div>
-        <div class="col-xl-12">
-                <div class="card custom-card">
-                    <div class="card-header justify-content-between">
-                        <div class="card-title">Gráfica de Pagos</div>
-                    
-                    </div>
-                    <div class="card-body">
-                      
-                    </div>
-                </div>
-        </div>
-    </div> --}}
-  
-    <div class="container-fluid">
-        <div class="row">
-            <div class="col-md-6">
-                <div class="card custom-card flex-fill timeline-container">
+
+    {{-- =============== PRÓXIMOS DÍAS · COBROS · CUMPLEAÑOS =============== --}}
+    <div class="row">
+        <div class="col-lg-7">
+            <div class="card custom-card flex-fill timeline-container">
                     <div class="card-header d-flex justify-content-between">
-                        <p class="card-title fw-semibold fs-18 mb-0">Próximos Eventos</p>
+                        <p class="card-title fw-semibold fs-18 mb-0">Próximos 7 días</p>
                     </div>
-                    <div class="card-body p-0" style="height: 600px; overflow-y: auto;">
+                    <div class="card-body p-0" style="max-height: 640px; overflow-y: auto;">
                         @php
                             $horaActual = \Carbon\Carbon::now();
 
@@ -234,6 +291,8 @@
                                 $eventos = $sesionesEventos->concat($reunionesEventos)->sortBy(function($evento) {
                                     return \Carbon\Carbon::parse($evento['fecha'] . ' ' . $evento['hora_inicio']);
                                 });
+                                // Los de hoy ya aparecen en la tarjeta "Hoy"
+                                $eventos = $eventos->reject(fn ($evento) => \Carbon\Carbon::parse($evento['fecha'])->isToday());
 
                                 $eventoMasProximo = $eventos->firstWhere(function($evento) use ($horaActual) {
                                     return \Carbon\Carbon::parse($evento['fecha'])->isToday() && \Carbon\Carbon::parse($evento['hora_inicio'])->greaterThanOrEqualTo($horaActual);
@@ -252,7 +311,7 @@
                                 <li>
                                     <div class="text-center">
                                         <div class="alert alert-warning text-center mb-3 ms-3 me-3" role="alert">
-                                            No hay eventos agendados para esta semana
+                                            No hay eventos agendados para los próximos días
                                         </div>
                                     </div>
                                 </li>
@@ -264,7 +323,7 @@
                                                 @php
                                                     $fechaEvento = \Carbon\Carbon::parse($evento['fecha']);
                                                 @endphp
-                                                {{ $fechaEvento->isToday() ? 'Hoy' : ucfirst($fechaEvento->translatedFormat('l')) }}
+                                                {{ $fechaEvento->isToday() ? 'Hoy' : ($fechaEvento->isTomorrow() ? 'Mañana' : ucfirst($fechaEvento->translatedFormat('D j'))) }}
                                             </span>
                                             <span class="time d-inline-block">{{ \Carbon\Carbon::parse($evento['hora_inicio'])->format('H:i') }}</span>
                                         </div>
@@ -307,46 +366,71 @@
                         </ul>
                     </div>
                 </div>
-            </div>
-            <div class="col-md-6">
-                <div class="card custom-card flex-fill" >
-                    <div class="card-header d-flex justify-content-between">
-                        <p class="card-title fw-semibold fs-18 mb-0">Pagos Pendientes</p>
-                    </div>
-                    <div class="card-body" style="height: 600px; overflow-y: auto;">
-                        
-                        <div class="table-responsive" style="max-height: 100%; overflow-y: auto;">
-                            <table class="table table-bordered">
-                                <thead>
-                                    <tr>
-                                        <th>Alumno</th>
-                                        <th>Fecha de Pago</th>
-                                        <th>Estado</th>
-                                        <th>Total</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    @forelse($pagosPendientes as $pago)
-                                    @php
-                                        $apoderadosPaciente = $apoderados->where('id_paciente', $pago->id_paciente);
-                                    @endphp
-                                    <tr>
-                                        <td>{{ $pago->paciente->nombre }}</td>
-                                        <td>{{ ucfirst(\Carbon\Carbon::parse($pago->mes)->translatedFormat('F')) }}</td>
-                                        <td>{{ ucfirst($pago->estado) }}</td>
-                                        <td>${{ number_format($pago->valor_total, 0, ',', '.') }}</td>
-                                    </tr>
-                                    @empty
-                                    <tr>
-                                        <td colspan="4" class="alert alert-warning text-center mb-3 ms-1 me-1" role="alert">
-                                            No tienes alumnos con pagos pendientes
-                                        </td>
-                                    </tr>
-                                    @endforelse
-                                </tbody>
-                            </table>
+        </div>
+        <div class="col-lg-5">
+            {{-- Por cobrar --}}
+            <div class="card custom-card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <p class="card-title fw-semibold fs-18 mb-0">Por cobrar</p>
+                    <a href="{{ route('pagos.index') }}" class="fs-12">Ver pagos <i class="ti ti-chevron-right"></i></a>
+                </div>
+                <div class="card-body p-0" style="max-height: 340px; overflow-y: auto;">
+                    @forelse ($pagosPendientes->sortBy(fn ($p) => [$p->estado === 'atrasado' ? 0 : 1, $p->mes]) as $pago)
+                        <a href="{{ route('pagos.show', $pago->id_pago) }}" class="d-flex align-items-center gap-3 px-3 py-2 border-bottom text-reset cc-fila">
+                            <x-avatar :nombre="$pago->paciente->nombre" size="avatar-sm" />
+                            <div class="flex-fill">
+                                <div class="fw-semibold">{{ $pago->paciente->nombre }}</div>
+                                <div class="text-muted fs-12">{{ ucfirst(\Carbon\Carbon::parse($pago->mes)->locale('es')->translatedFormat('F Y')) }}</div>
+                            </div>
+                            <div class="text-end">
+                                <div class="fw-bold">${{ number_format($pago->valor_total, 0, ',', '.') }}</div>
+                                <span class="badge {{ $pago->estado === 'atrasado' ? 'bg-danger-transparent' : 'bg-warning-transparent' }}">{{ ucfirst($pago->estado) }}</span>
+                            </div>
+                        </a>
+                    @empty
+                        <div class="text-center text-muted py-4">
+                            <i class="ti ti-circle-check fs-2 d-block mb-2 text-success"></i>
+                            Todo al día: no hay pagos pendientes.
                         </div>
-                    </div>
+                    @endforelse
+                </div>
+            </div>
+
+            {{-- Cumpleaños --}}
+            <div class="card custom-card">
+                <div class="card-header">
+                    <p class="card-title fw-semibold fs-18 mb-0">Cumpleaños próximos</p>
+                </div>
+                <div class="card-body p-0">
+                    @forelse ($cumpleanos as $c)
+                        <a href="{{ route('pacientes.show', $c['paciente']->id_paciente) }}" class="d-flex align-items-center gap-3 px-3 py-2 border-bottom text-reset cc-fila">
+                            <span class="fs-4" aria-hidden="true">🎂</span>
+                            <div class="flex-fill">
+                                <div class="fw-semibold">{{ $c['paciente']->nombre }}</div>
+                                <div class="text-muted fs-12">Cumple {{ $c['edad'] }} años</div>
+                            </div>
+                            <span class="badge {{ $c['fecha']->isToday() ? 'bg-warning' : 'bg-light text-dark' }}">
+                                {{ $c['fecha']->isToday() ? '¡Hoy!' : ($c['fecha']->isTomorrow() ? 'Mañana' : ucfirst($c['fecha']->locale('es')->translatedFormat('D j'))) }}
+                            </span>
+                        </a>
+                    @empty
+                        <div class="text-center text-muted py-4">Sin cumpleaños en los próximos 7 días.</div>
+                    @endforelse
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {{-- =============== INGRESOS =============== --}}
+    <div class="row">
+        <div class="col-12">
+            <div class="card custom-card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <p class="card-title fw-semibold fs-18 mb-0">Ingresos pagados · últimos 6 meses</p>
+                    <a href="{{ route('dashboard.index') }}" class="fs-12">Ver métricas <i class="ti ti-chevron-right"></i></a>
+                </div>
+                <div class="card-body">
+                    <div style="height: 260px;"><canvas id="graficoIngresos" aria-label="Ingresos pagados por mes" role="img"></canvas></div>
                 </div>
             </div>
         </div>
@@ -357,12 +441,36 @@
 @include('pages.modals.editReunionIdx')
 @endsection
 
-
 @section('scripts')
-
-
-
-
-
-    
+<script src="{{ asset('build/assets/libs/chart.js/chart.min.js') }}"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        var datos = @json($ingresosMensuales);
+        var el = document.getElementById('graficoIngresos');
+        if (!el || !window.Chart) return;
+        new Chart(el, {
+            type: 'bar',
+            data: {
+                labels: datos.map(function (d) { return d.mes; }),
+                datasets: [{
+                    data: datos.map(function (d) { return d.total; }),
+                    backgroundColor: datos.map(function (d, i) { return i === datos.length - 1 ? '#3F8A9C' : '#1F4E6B'; }),
+                    borderRadius: 8,
+                    maxBarThickness: 48
+                }]
+            },
+            options: {
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: { callbacks: { label: function (c) { return '$' + c.parsed.y.toLocaleString('es-CL'); } } }
+                },
+                scales: {
+                    y: { beginAtZero: true, grid: { color: '#ECE8E0' }, ticks: { callback: function (v) { return '$' + (v / 1000).toLocaleString('es-CL') + 'k'; } } },
+                    x: { grid: { display: false } }
+                }
+            }
+        });
+    });
+</script>
 @endsection

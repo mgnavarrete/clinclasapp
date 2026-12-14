@@ -24,8 +24,18 @@ class PacienteController extends Controller
     {
         $query = Paciente::where('id_user', Auth::user()->id);
 
-        if ($request->has('search')) {
-            $query->where('nombre', 'like', '%' . $request->input('search') . '%');
+        if ($busqueda = trim((string) $request->input('search'))) {
+            $query->where(function ($q) use ($busqueda) {
+                $q->where('nombre', 'like', "%{$busqueda}%")
+                    ->orWhere('colegio', 'like', "%{$busqueda}%")
+                    ->orWhere('curso', 'like', "%{$busqueda}%");
+            });
+        }
+
+        if ($dia = $request->input('dia')) {
+            $query->whereHas('sesiones', function ($q) use ($dia) {
+                $q->where('dia_semana', $dia)->whereNotNull('tipo');
+            });
         }
 
         $pacientes = $query->with('tutores')->orderBy('nombre')->paginate(12)->withQueryString();

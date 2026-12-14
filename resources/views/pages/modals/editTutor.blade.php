@@ -62,7 +62,7 @@
                             <label for="mail_tutor" class="form-label text-default">
                                 <i class="ri-mail-line me-1"></i>Correo Electrónico
                             </label>
-                            <input type="email" class="form-control form-control-lg bg-outline-primary" id="mail_tutor" name="mail_tutor" placeholder="correo@ejemplo.com" required>
+                            <input type="email" class="form-control form-control-lg bg-outline-primary" id="mail_tutor" name="mail_tutor" placeholder="correo@ejemplo.com">
                         </div>
                     </div>
 
@@ -102,6 +102,17 @@
 </div>
 
 <script>
+    // Rellena el formulario con el apoderado del botón que abrió el modal
+    document.getElementById('editTutor').addEventListener('show.bs.modal', function (event) {
+        var btn = event.relatedTarget;
+        if (!btn || !btn.dataset.accion) return;
+        var modal = this;
+        modal.querySelector('#editTutorForm').action = btn.dataset.accion;
+        modal.querySelector('[name="nombre_tutor"]').value = btn.dataset.nombre || '';
+        modal.querySelector('[name="telefono_tutor"]').value = btn.dataset.telefono || '';
+        modal.querySelector('[name="mail_tutor"]').value = btn.dataset.mail || '';
+    });
+
     document.getElementById('editTutorForm').addEventListener('submit', function() {
         // Ocultar el botón de guardar
         document.getElementById('guardarBtnTutor').classList.add('d-none');
