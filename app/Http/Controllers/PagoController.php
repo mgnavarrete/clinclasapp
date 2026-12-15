@@ -21,37 +21,47 @@ class PagoController extends Controller
     {
         $this->actualizarPagos();
 
-        $search = $request->input('search');
+        $search = trim((string) $request->input('search'));
         $monthFilter = $request->input('month_filter', 'todos');
+        $estadoFiltro = $request->input('estado', 'por-cobrar');
 
-        // Obtener el usuario autenticado
-        $userId = Auth::id();
+        $base = Pago::delUsuario()
+            ->when($search !== '', fn ($q) => $q->whereHas('paciente', fn ($p) => $p->where('nombre', 'like', "%{$search}%")))
+            ->when($monthFilter !== 'todos', fn ($q) => $q->where('mes', $monthFilter));
 
-        $pagos = Pago::with('paciente')
-            ->whereHas('paciente', function ($query) use ($userId) {
-                $query->where('id_user', $userId);
-            })
-            ->orderBy('mes', 'desc')
+        // Totales por estado con los mismos filtros (para las fichas de arriba)
+        $totales = (clone $base)->selectRaw('estado, COUNT(*) as n, SUM(valor_total) as monto')
+            ->groupBy('estado')->get()->keyBy('estado');
+
+        $pagos = (clone $base)->with('paciente.tutores')
+            ->when($estadoFiltro === 'por-cobrar', fn ($q) => $q->whereIn('estado', ['pendiente', 'atrasado']))
+            ->when(in_array($estadoFiltro, ['pendiente', 'atrasado', 'pagado']), fn ($q) => $q->where('estado', $estadoFiltro))
             ->orderByRaw("FIELD(estado, 'atrasado', 'pendiente', 'pagado')")
+            ->orderBy('mes', 'desc')
             ->get();
 
-        // Filtrado por búsqueda de nombre de paciente
-        if (!empty($search)) {
-            $pagos = $pagos->filter(function ($pago) use ($search) {
-                return stripos($pago->paciente->nombre, $search) !== false;
-            })->values();
-        }
+        // Meses que tienen pagos, para el filtro
+        $meses = Pago::delUsuario()->select('mes')->distinct()->orderBy('mes', 'desc')->pluck('mes');
 
-        // Filtrado por mes (si no es "todos")
-        if ($monthFilter !== 'todos') {
-            $pagos = $pagos->where('mes', $monthFilter);
-        }
+        $profesional = trim(explode('|', Auth::user()->name)[0]);
 
-        $pendientes = $pagos->where('estado', 'pendiente');
-        $pagados    = $pagos->where('estado', 'pagado');
-        $atrasados  = $pagos->where('estado', 'atrasado');
+        return view('pages.pagos.index', compact('pagos', 'totales', 'meses', 'search', 'monthFilter', 'estadoFiltro', 'profesional'));
+    }
 
-        return view('pages.pagos.index', compact('pendientes', 'pagados', 'atrasados', 'pagos', 'search', 'monthFilter'));
+    /**
+     * Marca varios pagos como pagados de una vez.
+     */
+    public function marcarPagados(Request $request)
+    {
+        $ids = $request->validate([
+            'pagos' => 'required|array|min:1',
+            'pagos.*' => 'integer',
+        ])['pagos'];
+
+        $n = Pago::delUsuario()->whereIn('id_pago', $ids)->where('estado', '!=', 'pagado')
+            ->update(['estado' => 'pagado', 'fecha_pagado' => Carbon::now('America/Santiago')->toDateString()]);
+
+        return redirect()->back()->with('success', $n === 1 ? '1 pago marcado como pagado.' : "{$n} pagos marcados como pagados.");
     }
 
     public function actualizarPagos()

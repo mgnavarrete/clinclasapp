@@ -2,7 +2,6 @@
 
 @section('styles')
 <style>
-    .alumno-cover { background: linear-gradient(135deg, #1F4E6B 0%, #3F8A9C 55%, #8FC1B5 100%); }
 </style>
       
 @endsection
@@ -39,7 +38,7 @@
                                     <div class="d-flex flex-wrap gap-3 align-items-center justify-content-between">
                                         <div class="h5 fw-semibold mb-0">Alumnos <span class="badge bg-primary-transparent fs-12 align-middle" id="totalAlumnos">{{ $pacientes->total() }}</span></div>
                                         <div class="d-flex align-items-center">
-                                            <form action="{{ route('pacientes.index') }}" method="GET" class="d-flex gap-2" id="filtrosAlumnos" role="search">
+                                            <form action="{{ route('pacientes.index') }}" method="GET" class="d-flex gap-2 flex-fill" id="filtrosAlumnos" role="search">
                                                 <div class="input-group">
                                                     <span class="input-group-text bg-light border-0"><i class="ri-search-line text-muted"></i></span>
                                                     <input type="text" inputmode="search" name="search" class="form-control bg-light border-0 text-start" placeholder="Nombre, colegio o curso" aria-label="Buscar alumno" value="{{ request('search') }}" autocomplete="off">
@@ -52,7 +51,7 @@
                                                 </select>
                                                 <noscript><button class="btn btn-light" type="submit">Buscar</button></noscript>
                                             </form>
-                                            <a href="{{ route('pacientes.form') }}" class="btn btn-primary ms-2 text-nowrap"><i class="ti ti-user-plus me-1"></i><span class="d-none d-sm-inline">Nuevo alumno</span></a>
+                                            <a href="{{ route('pacientes.form') }}" class="btn btn-primary ms-2 text-nowrap"><i class="ti ti-user-plus me-1"></i>Nuevo alumno</a>
                                         </div>
                                     </div>
                                 </div>
@@ -84,7 +83,7 @@
                         <div class="col-xxl-4 col-xl-6 col-lg-6 col-md-6 col-sm-12">
                             <div class="card custom-card team-member-card" style="height: 280px;">
                                 <div class="teammember-cover-image">
-                                    <div class="card-img-top alumno-cover"></div>
+                                    @include('pages.partials.banner-alumno', ['paciente' => $paciente, 'sesion' => $tieneHorario ? $sesion : null, 'atrasado' => isset($conAtraso[$paciente->id_paciente])])
                                     <x-avatar :nombre="$paciente->nombre" size="avatar-xl" class="fs-18" />
                                 </div>
                                 <div class="card-body p-0">

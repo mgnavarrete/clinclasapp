@@ -33,8 +33,13 @@
 
     <form action="{{ route('pacientes.create') }}" method="POST" id="formPaciente">
         @csrf
-        <div class="row d-flex align-items-stretch">
-            <div class="col-md-6">
+        <ol class="cc-pasos" id="pasos" aria-label="Pasos">
+            <li class="activo" data-ir="1"><span>1</span>Alumno</li>
+            <li data-ir="2"><span>2</span>Apoderados</li>
+            <li data-ir="3"><span>3</span>Sesiones</li>
+        </ol>
+        <div class="row d-flex align-items-stretch justify-content-center">
+            <div class="col-lg-8" data-paso="1">
                 <div class="card custom-card">
                     <div class="card-header">
                         <h5 class="card-title">Información del Alumno</h5>
@@ -120,7 +125,7 @@
                 </div>
             </div>
 
-            <div class="col-md-6 ">
+            <div class="col-lg-8" data-paso="2">
                 <div class="card custom-card">
                     <div class="card-header">
                         <h5 class="card-title">Información de Apoderado</h5>
@@ -142,7 +147,7 @@
                         <!-- Mail -->
                         <div class="col-xl-12 mb-3">
                             <label for="mail_tutor" class="form-label text-default ">Mail</label>
-                            <input type="email" class="form-control form-control-lg bg-outline-primary" id="mail_tutor" name="mail_tutor" placeholder="Mail" required>
+                            <input type="email" class="form-control form-control-lg bg-outline-primary" id="mail_tutor" name="mail_tutor" placeholder="Mail (opcional)">
                         </div>
                     </div>
 
@@ -177,8 +182,8 @@
             </div>
         </div>
 
-        <div class="row d-flex justify-content-end">
-          <div class="col-xl-12">
+        <div class="row d-flex justify-content-center" data-paso="3">
+          <div class="col-lg-8">
             <div class="card custom-card">
                 <div class="card-header">
                     <h5 class="card-title">Información de Sesión</h5>
@@ -357,6 +362,7 @@
                         <!-- Year -->
                         <input type="hidden" id="yearNA" name="yearNA"  value="{{ \Carbon\Carbon::now()->year }}">
                     </div>
+                    <div class="cc-resumen-sesiones mt-3" id="resumenSesiones" aria-live="polite"></div>
                     </div>
                 </div>
             </div>
@@ -365,12 +371,14 @@
           </div>     
         </div>    
 
-        <div class="text-end">
-            <div class="spinner-border text-primary d-none" role="status" id="spinnerPaciente">
-                <span class="visually-hidden">Loading...</span>
+        <div class="row justify-content-center">
+            <div class="col-lg-8 d-flex align-items-center gap-2 mb-5">
+                <a href="{{ route('pacientes.index') }}" class="btn btn-link text-muted me-auto">Cancelar</a>
+                <button type="button" class="btn btn-light" id="btnAtras" hidden><i class="ri-arrow-left-line me-1"></i>Atrás</button>
+                <button type="button" class="btn btn-primary" id="btnSiguiente">Siguiente<i class="ri-arrow-right-line ms-1"></i></button>
+                <div class="spinner-border text-primary d-none" role="status" id="spinnerPaciente"><span class="visually-hidden">Guardando…</span></div>
+                <button type="submit" class="btn btn-success" id="guardarBtnPaciente" hidden><i class="ri-check-line me-1"></i>Crear alumno</button>
             </div>
-            <button type="submit" class="btn btn-primary m-2 mb-5" id="guardarBtnPaciente">Guardar</button>
-            <a href="{{ route('pacientes.index') }}" class="btn btn-outline-danger m-2 mb-5 me-5">Cancelar</a>
         </div>
     </form>
 
@@ -382,6 +390,107 @@
 @endsection
 
 @section('scripts')
+<script>
+    // Asistente en 3 pasos: muestra un paso a la vez y valida antes de avanzar
+    (function () {
+        var form = document.getElementById('formPaciente');
+        var paso = 1, total = 3;
+        var bloques = function (n) { return form.querySelectorAll('[data-paso="' + n + '"]'); };
+
+        function invalido(n) {
+            var campos = [];
+            bloques(n).forEach(function (b) { campos.push.apply(campos, b.querySelectorAll('input, select, textarea')); });
+            for (var i = 0; i < campos.length; i++) {
+                var c = campos[i];
+                if (c.closest('[style*="display: none"]')) continue;
+                // flatpickr deja el campo real oculto: se revisa a mano
+                if (c.type === 'hidden') {
+                    if (c.required && !c.value) {
+                        var visible = c.nextElementSibling && c.nextElementSibling.tagName === 'INPUT' ? c.nextElementSibling : c;
+                        clinclasAviso('warning', 'Completa la fecha de nacimiento.');
+                        visible.focus && visible.focus();
+                        return c;
+                    }
+                    continue;
+                }
+                if (!c.checkValidity()) { c.reportValidity(); return c; }
+            }
+            if (n === 3 && document.getElementById('sesiones-anual').checked) {
+                var ini = val('hora_inicio') + val('minuto_inicio'), fin = val('hora_fin') + val('minuto_fin');
+                if (ini && fin && fin <= ini) { clinclasAviso('warning', 'La hora de término debe ser después del inicio.'); return document.getElementById('hora_fin'); }
+            }
+            return null;
+        }
+
+        function mostrar(n) {
+            paso = n;
+            for (var i = 1; i <= total; i++) bloques(i).forEach(function (b) { b.hidden = i !== n; });
+            document.querySelectorAll('#pasos li').forEach(function (li) {
+                var k = +li.dataset.ir;
+                li.classList.toggle('activo', k === n);
+                li.classList.toggle('hecho', k < n);
+            });
+            document.getElementById('btnAtras').hidden = n === 1;
+            document.getElementById('btnSiguiente').hidden = n === total;
+            document.getElementById('guardarBtnPaciente').hidden = n !== total;
+            if (n === total) resumen();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        document.getElementById('btnSiguiente').addEventListener('click', function () { if (!invalido(paso)) mostrar(paso + 1); });
+        document.getElementById('btnAtras').addEventListener('click', function () { mostrar(paso - 1); });
+        document.querySelectorAll('#pasos li').forEach(function (li) {
+            li.addEventListener('click', function () {
+                var k = +li.dataset.ir;
+                for (var i = 1; i < k; i++) if (invalido(i)) { mostrar(i); invalido(i); return; }
+                mostrar(k);
+            });
+        });
+        form.addEventListener('submit', function (e) {
+            for (var i = 1; i <= total; i++) {
+                if (invalido(i)) { e.preventDefault(); e.stopImmediatePropagation(); mostrar(i); setTimeout(function () { invalido(paso); }, 50); return; }
+            }
+        }, true);
+        // Enter en un campo avanza en vez de enviar
+        form.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter' && e.target.tagName !== 'TEXTAREA' && paso < total) { e.preventDefault(); document.getElementById('btnSiguiente').click(); }
+        });
+
+        // --- Vista previa de sesiones ---
+        function val(id) { var el = document.getElementById(id); return el ? el.value : ''; }
+        function resumen() {
+            var caja = document.getElementById('resumenSesiones');
+            if (!document.getElementById('sesiones-anual').checked) { caja.innerHTML = ''; return; }
+            var dia = val('dia'), hi = val('hora_inicio'), mi = val('minuto_inicio'), hf = val('hora_fin'), mf = val('minuto_fin');
+            var year = +val('year') || new Date().getFullYear();
+            if (!dia) { caja.innerHTML = '<div class="text-muted"><i class="ri-calendar-line me-1"></i>Elige el día y la hora para ver cuántas sesiones se crearán.</div>'; return; }
+            var nums = { 'domingo': 0, 'lunes': 1, 'martes': 2, 'miércoles': 3, 'jueves': 4, 'viernes': 5, 'sábado': 6 };
+            var desde = new Date(year, 2, 1), hoy = new Date(); hoy.setHours(0, 0, 0, 0);
+            if (hoy > desde) desde = hoy;
+            var hasta = new Date(year, 11, 31), fechas = [];
+            for (var d = new Date(desde); d <= hasta; d.setDate(d.getDate() + 1)) if (d.getDay() === nums[dia]) fechas.push(new Date(d));
+            var f = function (x) { return x.toLocaleDateString('es-CL', { day: 'numeric', month: 'long' }); };
+            var horario = hi && mi ? ' de ' + hi + ':' + mi + (hf && mf ? ' a ' + hf + ':' + mf : '') : '';
+            var valor = val('valor');
+            caja.innerHTML = fechas.length
+                ? '<i class="ri-calendar-check-line me-2 fs-18"></i><div>Se crearán <strong>' + fechas.length + (fechas.length === 1 ? ' sesión' : ' sesiones') + '</strong> los ' + dia + horario +
+                  ', del ' + f(fechas[0]) + ' al ' + f(fechas[fechas.length - 1]) + ' de ' + year + '.' + (valor ? ' Valor por sesión: <strong>$' + valor + '</strong>.' : '') + '</div>'
+                : '<i class="ri-information-line me-2 fs-18"></i><div>No quedan ' + dia + ' en ' + year + '. Elige el año siguiente.</div>';
+        }
+        form.addEventListener('change', function (e) {
+            // Sugiere un término de 45 minutos al elegir la hora de inicio
+            if ((e.target.id === 'hora_inicio' || e.target.id === 'minuto_inicio') && val('hora_inicio') && val('minuto_inicio') && !val('hora_fin')) {
+                var t = (+val('hora_inicio')) * 60 + (+val('minuto_inicio')) + 45;
+                var h = String(Math.floor(t / 60)).padStart(2, '0'), m = String(t % 60).padStart(2, '0');
+                if (document.querySelector('#hora_fin option[value="' + h + '"]')) { document.getElementById('hora_fin').value = h; document.getElementById('minuto_fin').value = m; }
+            }
+            if (paso === total) resumen();
+        });
+        form.addEventListener('input', function () { if (paso === total) resumen(); });
+
+        mostrar(1);
+    })();
+</script>
 
 <!-- Scripts para el formulario -->
 <script>

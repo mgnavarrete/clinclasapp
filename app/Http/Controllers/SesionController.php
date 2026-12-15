@@ -202,27 +202,16 @@ class SesionController extends Controller
             $primerDiaMes = $fechaActual->copy()->startOfMonth();
             // Obtener el último día del mes actual
             $ultimoDiaMes = $fechaActual->copy()->endOfMonth();
-            // Iterar sobre los meses de marzo a diciembre
-            for ($mes = 3; $mes <= 12; $mes++) {
-                // Establecer el primer y último día del mes actual
-                $primerDiaMes = Carbon::create($sesion->year, $mes, 1);
-                $ultimoDiaMes = $primerDiaMes->copy()->endOfMonth();
-
-                // Iterar sobre los días del mes actual
-                for ($fecha = $primerDiaMes; $fecha->lte($ultimoDiaMes); $fecha->addDay()) {
-                    // Verificar si el día de la semana coincide
-                    if ($fecha->locale('es')->translatedFormat('l') === $diaSemana) {
-                        // Crear un registro en EstadoSesion
-                        EstadoSesion::create([
-                            'id_sesion' => $sesion->id_sesion,
-                            'fecha' => $fecha->toDateString(),
-                            'hora_inicio' => $validatedData['hora_inicio'],
-                            'hora_final' => $validatedData['hora_fin'],
-                            'estado' => 'pendiente',
-                            'notas' => '',
-                        ]);
-                    }
-                }
+            // Una sesión pendiente por semana desde hoy (o marzo) hasta diciembre
+            foreach (Sesion::fechasAnuales($diaSemana, (int) $sesion->year) as $fecha) {
+                EstadoSesion::create([
+                    'id_sesion' => $sesion->id_sesion,
+                    'fecha' => $fecha,
+                    'hora_inicio' => $validatedData['hora_inicio'],
+                    'hora_final' => $validatedData['hora_fin'],
+                    'estado' => 'pendiente',
+                    'notas' => '',
+                ]);
             }
 
             return redirect()->route('pacientes.show', $sesion->id_paciente)->with('success', 'Sesión anual generada correctamente.');

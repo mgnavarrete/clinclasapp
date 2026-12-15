@@ -75,8 +75,7 @@
     </div>
     <!--End::row-1 -->
   </div>
-  @include('pages.modals.editReunionCal')
-  @include('pages.modals.editEstadoCal')
+  @include('pages.modals.editEventoCal')
 @endsection
 
 @section('scripts')
@@ -120,54 +119,72 @@
                 month: 'long',
                 year: 'numeric'
             },
-            events: [
-                @foreach($estadoSesiones as $sesion)
-                {
-                    title: @json('📓 ' . $sesion->sesion->paciente->nombre),
-                    start: '{{ $sesion->fecha }}T{{ $sesion->hora_inicio }}',
-                    end: '{{ $sesion->fecha }}T{{ $sesion->hora_final }}',
-                    color: '{{ $sesion->estado == "cancelada" || $sesion->estado == "no avisó" ? "#D9675B" : ($sesion->estado == "realizada" ? "#2E9A78" : "#3F8A9C") }}',
-                    display: 'block',
-                    id: '{{ $sesion->id_estado }}',
-                    tipo: 'sesion'
-                    
-                },
-                @endforeach
-                @foreach($reuniones as $reunion)
-                {
-                    title: @json('📋 ' . $reunion->paciente->nombre),
-                    start: '{{ $reunion->fecha }}T{{ $reunion->hora_inicio }}',
-                    end: '{{ $reunion->fecha }}T{{ $reunion->hora_final }}',
-                    color: '{{ $reunion->estado == "cancelada" ? "#D9675B" : (in_array($reunion->estado, ["realizada", "realizada-sin-costo"]) ? "#2E9A78" : "#9C6B98") }}',
-                    display: 'block',
-                    id: '{{ $reunion->id_reunion }}',
-                    tipo: 'reunion'
-                },
-                @endforeach
-                @foreach($pacientes as $paciente)
-                {
-                    title: @json('🎂 ' . $paciente->nombre),
-                    start: '{{ $currentYear }}-{{ \Carbon\Carbon::parse($paciente->fecha_nacimiento)->format("m-d") }}',
-                    color: '#E9B44C',
-                    textColor: '#3A2A05',
-                    display: 'block',
-                    allDay: true
-                },
-                @endforeach
-            ],
-            eventClick: function(info) {
-                if (info.event.extendedProps.tipo === 'reunion') {
-                    var modalIdCal = '#editReunion' + info.event.id;
-                    var modalCal = new bootstrap.Modal(document.querySelector(modalIdCal));
-                    modalCal.show();
-                } else if (info.event.extendedProps.tipo === 'sesion') {
-                    var modalIdEstado = '#editEstado' + info.event.id;
-                    var modalEstado = new bootstrap.Modal(document.querySelector(modalIdEstado));
-                    modalEstado.show();
-                }
-            } 
+            nowIndicator: true,
+            height: window.innerWidth < 768 ? 'auto' : undefined, // en celular la lista crece en vez de tener scroll interno
+            scrollTime: String(Math.max(8, new Date().getHours() - 1)).padStart(2, '0') + ':00:00',
+            // Solo se piden los eventos del rango visible
+            events: {
+                url: @json(route('calendario.eventos')),
+                failure: function () { clinclasAviso('error', 'No se pudo cargar la agenda. Revisa tu conexión.'); }
+            },
+            loading: function (cargando) { calendarEl.style.opacity = cargando ? .6 : 1; },
+            // Arrastrar o estirar para reagendar
+            editable: window.innerWidth >= 768,
+            eventDurationEditable: true,
+            eventDrop: moverEvento,
+            eventResize: moverEvento,
+            eventClick: function (info) {
+                var p = info.event.extendedProps;
+                if (p.tipo === 'cumpleanos') { window.location = p.urlPaciente; return; }
+                abrirModal(info.event);
+            }
         });
         calendar.render();
+
+        var estados = {
+            sesion: [['pendiente', 'Pendiente'], ['realizada', 'Realizada'], ['no avisó', 'No avisó'], ['cancelada', 'Cancelada']],
+            reunion: [['pendiente', 'Pendiente'], ['realizada', 'Realizada'], ['realizada-sin-costo', 'Sin costo'], ['cancelada', 'Cancelada']]
+        };
+        var hora = function (d) { return d ? d.toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' }) : ''; };
+
+        function abrirModal(ev) {
+            var p = ev.extendedProps, modal = document.getElementById('editEventoCal');
+            modal.querySelector('form').action = p.urlGuardar;
+            modal.querySelector('#editEventoCalTitulo').textContent = (p.tipo === 'reunion' ? 'Reunión · ' : 'Sesión · ') + p.paciente;
+            modal.querySelector('#editEventoCalCuando').textContent =
+                ev.start.toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'long' }) + ', ' + hora(ev.start) + '–' + hora(ev.end);
+            modal.querySelector('#editEventoCalNotas').value = p.notas || '';
+            modal.querySelector('#editEventoCalFicha').href = p.urlPaciente;
+            var cont = modal.querySelector('#editEventoCalEstados');
+            cont.innerHTML = '';
+            estados[p.tipo].forEach(function (e, i) {
+                var id = 'estadoCal' + i;
+                cont.insertAdjacentHTML('beforeend',
+                    '<input type="radio" class="btn-check" name="estado" id="' + id + '" value="' + e[0] + '"' + (p.estado === e[0] ? ' checked' : '') + '>' +
+                    '<label class="btn btn-sm btn-outline-primary" for="' + id + '">' + e[1] + '</label>');
+            });
+            bootstrap.Modal.getOrCreateInstance(modal).show();
+        }
+
+        function moverEvento(info) {
+            var ev = info.event, p = ev.extendedProps;
+            var pad = function (n) { return String(n).padStart(2, '0'); };
+            var fecha = ev.start.getFullYear() + '-' + pad(ev.start.getMonth() + 1) + '-' + pad(ev.start.getDate());
+            var hms = function (d) { return pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':00'; };
+            var fin = ev.end || new Date(ev.start.getTime() + 45 * 60000);
+            fetch(p.urlMover, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json',
+                           'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content },
+                body: JSON.stringify({ fecha: fecha, hora_inicio: hms(ev.start), hora_final: hms(fin) })
+            }).then(function (r) {
+                if (!r.ok) throw new Error();
+                clinclasAviso('success', p.paciente + ' quedó el ' + ev.start.toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric' }) + ' a las ' + hora(ev.start) + '.');
+            }).catch(function () {
+                info.revert();
+                clinclasAviso('error', 'No se pudo reagendar. Intenta de nuevo.');
+            });
+        }
     });
 </script>
 @include('pages.modals.agendarReunionCal')

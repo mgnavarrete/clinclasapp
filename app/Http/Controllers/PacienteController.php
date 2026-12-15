@@ -41,7 +41,11 @@ class PacienteController extends Controller
         $pacientes = $query->with('tutores')->orderBy('nombre')->paginate(12)->withQueryString();
         $sesiones = Sesion::whereIn('id_paciente', $pacientes->pluck('id_paciente'))->get();
 
-        return view('pages.pacientes.index', compact('pacientes', 'sesiones'));
+        // Para los avisos del banner de cada tarjeta
+        $conAtraso = \App\Models\Pago::whereIn('id_paciente', $pacientes->pluck('id_paciente'))
+            ->where('estado', 'atrasado')->pluck('id_paciente')->unique()->flip();
+
+        return view('pages.pacientes.index', compact('pacientes', 'sesiones', 'conAtraso'));
     }
 
     public function form()
@@ -149,27 +153,16 @@ class PacienteController extends Controller
 
                 // Obtener el último día del mes actual
                 $ultimoDiaMes = $fechaActual->copy()->endOfMonth();
-                // Iterar sobre los meses de marzo a diciembre
-                for ($mes = 3; $mes <= 12; $mes++) {
-                    // Establecer el primer y último día del mes actual
-                    $primerDiaMes = Carbon::create($sesion->year, $mes, 1);
-                    $ultimoDiaMes = $primerDiaMes->copy()->endOfMonth();
-
-                    // Iterar sobre los días del mes actual
-                    for ($fecha = $primerDiaMes; $fecha->lte($ultimoDiaMes); $fecha->addDay()) {
-                        // Verificar si el día de la semana coincide
-                        if ($fecha->locale('es')->translatedFormat('l') === $diaSemana) {
-                            // Crear un registro en EstadoSesion
-                            EstadoSesion::create([
-                                'id_sesion' => $sesion->id_sesion,
-                                'fecha' => $fecha->toDateString(),
-                                'hora_inicio' => $horaInicio,
-                                'hora_final' => $horaFin,
-                                'estado' => 'pendiente',
-                                'notas' => '',
-                            ]);
-                        }
-                    }
+                // Una sesión pendiente por semana desde hoy (o marzo) hasta diciembre
+                foreach (Sesion::fechasAnuales($diaSemana, (int) $sesion->year) as $fecha) {
+                    EstadoSesion::create([
+                        'id_sesion' => $sesion->id_sesion,
+                        'fecha' => $fecha,
+                        'hora_inicio' => $horaInicio,
+                        'hora_final' => $horaFin,
+                        'estado' => 'pendiente',
+                        'notas' => '',
+                    ]);
                 }
             } else {
 

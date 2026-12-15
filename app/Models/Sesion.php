@@ -47,4 +47,33 @@ class Sesion extends Model
     {
         return $this->hasMany(EstadoSesion::class, 'id_sesion', 'id_sesion');
     }
+
+    /**
+     * Fechas (Y-m-d) del año escolar en que cae $dia ('lunes', 'martes'…),
+     * de marzo a diciembre. Para el año en curso parte desde hoy: no tiene
+     * sentido crear sesiones pendientes en fechas que ya pasaron.
+     */
+    public static function fechasAnuales(string $dia, int $year): array
+    {
+        $numero = ['domingo' => 0, 'lunes' => 1, 'martes' => 2, 'miércoles' => 3, 'jueves' => 4, 'viernes' => 5, 'sábado' => 6][$dia] ?? null;
+        if ($numero === null) {
+            return [];
+        }
+
+        $desde = \Carbon\Carbon::create($year, 3, 1);
+        $hoy = \Carbon\Carbon::today('America/Santiago');
+        if ($hoy->gt($desde)) {
+            $desde = $hoy->copy();
+        }
+        $hasta = \Carbon\Carbon::create($year, 12, 31);
+
+        $fechas = [];
+        for ($f = $desde->copy(); $f->lte($hasta); $f->addDay()) {
+            if ($f->dayOfWeek === $numero) {
+                $fechas[] = $f->toDateString();
+            }
+        }
+
+        return $fechas;
+    }
 }

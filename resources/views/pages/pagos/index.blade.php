@@ -1,321 +1,176 @@
 @extends('layouts.master')
 
-@section('styles')
-@endsection
-
 @section('content')
-
 @php
     \Carbon\Carbon::setLocale('es');
+    $dinero = fn ($n) => '$' . number_format((float) $n, 0, ',', '.');
+    $t = fn ($estado, $campo) => $totales[$estado]->$campo ?? 0;
+    $filtros = ['por-cobrar' => 'Por cobrar', 'atrasado' => 'Atrasados', 'pendiente' => 'Pendientes', 'pagado' => 'Pagados', 'todos' => 'Todos'];
 @endphp
 
 <div class="container-fluid">
- <!-- Page Header -->
- <div class="d-md-flex d-block align-items-center justify-content-between my-4 page-header-breadcrumb">
-    <h1 class="page-title fw-semibold fs-18 mb-0">Pagos</h1>
-    <div class="ms-md-1 ms-0">
-        <nav>
-            <ol class="breadcrumb mb-0">
-                <li class="breadcrumb-item"><a href="{{route('index')}}">Inicio</a></li>
-                <li class="breadcrumb-item active" aria-current="page">Pagos</li>
-            </ol>
-        </nav>
+    <div class="d-flex flex-wrap gap-2 align-items-center justify-content-between my-4">
+        <div>
+            <h1 class="page-title fw-semibold fs-18 mb-0">Pagos</h1>
+            <span class="text-muted fs-13">Cobros mensuales de tus alumnos</span>
+        </div>
+        <button class="btn btn-primary" type="button" data-bs-toggle="modal" data-bs-target="#genPagos">
+            <i class="ri-add-circle-line me-1"></i>Generar pagos del mes
+        </button>
     </div>
-</div>
-<!-- Page Header Close -->
 
-<!-- Start::row -->
-<div class="row">
-    <div class="col-xl-3">
-        <div class="card custom-card">
+    {{-- Resumen --}}
+    <div class="row">
+        <div class="col-6 col-lg-4 cc-kpi">
+            <div class="card custom-card cc-resumen" style="--c: #D9675B">
+                <div class="card-body">
+                    <div class="text-muted fs-13">Atrasados</div>
+                    <div class="fs-20 fw-bold">{{ $dinero($t('atrasado', 'monto')) }}</div>
+                    <div class="fs-12 text-muted">{{ $t('atrasado', 'n') }} {{ $t('atrasado', 'n') == 1 ? 'pago' : 'pagos' }} · más de 2 meses</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-lg-4 cc-kpi">
+            <div class="card custom-card cc-resumen" style="--c: #E9B44C">
+                <div class="card-body">
+                    <div class="text-muted fs-13">Pendientes</div>
+                    <div class="fs-20 fw-bold">{{ $dinero($t('pendiente', 'monto')) }}</div>
+                    <div class="fs-12 text-muted">{{ $t('pendiente', 'n') }} {{ $t('pendiente', 'n') == 1 ? 'pago' : 'pagos' }}</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-lg-4 cc-kpi">
+            <div class="card custom-card cc-resumen" style="--c: #2E9A78">
+                <div class="card-body">
+                    <div class="text-muted fs-13">Pagados</div>
+                    <div class="fs-20 fw-bold">{{ $dinero($t('pagado', 'monto')) }}</div>
+                    <div class="fs-12 text-muted">{{ $t('pagado', 'n') }} {{ $t('pagado', 'n') == 1 ? 'pago' : 'pagos' }}{{ $monthFilter === 'todos' ? ' en total' : '' }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card custom-card">
+        {{-- Filtros --}}
+        <div class="card-header d-block">
+            <form method="GET" action="{{ route('pagos.index') }}" id="filtrosPagos" class="d-flex flex-wrap gap-2 align-items-center">
+                <div class="input-group" style="max-width: 16rem;">
+                    <span class="input-group-text bg-light border-0"><i class="ri-search-line text-muted"></i></span>
+                    <input type="text" name="search" value="{{ $search }}" class="form-control bg-light border-0" placeholder="Buscar alumno" aria-label="Buscar alumno">
+                </div>
+                <select name="month_filter" class="form-select bg-light border-0" style="max-width: 11rem;" aria-label="Mes" onchange="this.form.submit()">
+                    <option value="todos">Todos los meses</option>
+                    @foreach ($meses as $mes)
+                        <option value="{{ $mes }}" @selected($monthFilter === $mes)>{{ ucfirst(\Carbon\Carbon::parse($mes)->translatedFormat('F Y')) }}</option>
+                    @endforeach
+                </select>
+                <input type="hidden" name="estado" value="{{ $estadoFiltro }}">
+                <div class="cc-chips ms-lg-auto" role="tablist" aria-label="Estado">
+                    @foreach ($filtros as $valor => $texto)
+                        <a href="{{ request()->fullUrlWithQuery(['estado' => $valor]) }}" class="cc-chip {{ $estadoFiltro === $valor ? 'activo' : '' }}"
+                           @if ($estadoFiltro === $valor) aria-current="true" @endif>{{ $texto }}</a>
+                    @endforeach
+                </div>
+            </form>
+        </div>
+
+        {{-- Lista --}}
+        <form method="POST" action="{{ route('pagos.marcarPagados') }}" id="formMarcarPagados">
+            @csrf
             <div class="card-body p-0">
-                <div class="p-3 d-grid border-bottom border-block-end-dashed">
-                    <div class="dropdown p-3 d-grid border-bottom border-block-end-dashed">
-                        <button class="btn btn-primary d-flex align-items-center justify-content-center" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-                            <i class="ri-add-circle-line fs-16 align-middle me-1"></i> Pagos
-                        </button>
-                        <ul class="dropdown-menu">
-                            <li><a class="dropdown-item" href="#" data-bs-toggle="modal" data-bs-target="#genPagos">Generar Pagos</a></li>
-                            <li><a class="dropdown-item" href="#" data-bs-toggle="modal" data-bs-target="#notificacionesModal">Notificar Pagos</a></li>
-
-                        </ul>
-                    </div>
-                </div>
-                <form method="GET" action="{{ route('pagos.index') }}">
-                    <div class="p-3 border-bottom border-block-end-dashed">
-                        <div class="input-group">
-                            <input type="text" name="search" class="form-control bg-light border-0" placeholder="Buscar por Alumno" aria-describedby="button-addon2" value="{{ request('search') }}">
-                            <button class="btn btn-light" type="submit" id="button-addon2">
-                                <i class="ri-search-line text-muted"></i>
-                            </button>
-                        </div>
-                    </div>
-                    
+                @forelse ($pagos as $pago)
                     @php
-                        // Generamos una lista de meses de marzo a diciembre
-                        $mesesAMostrar = [];
-                        $inicio = \Carbon\Carbon::create(null, 3, 1); // Marzo
-                        $fin = \Carbon\Carbon::create(null, 12, 1); // Diciembre
-                        while ($inicio->lessThanOrEqualTo($fin)) {
-                            $mesesAMostrar[] = $inicio->copy();
-                            $inicio->addMonth();
+                        $apoderado = $pago->paciente->tutores->first(fn ($t) => \App\Support\Telefono::whatsapp($t->telefono));
+                        $mesTexto = \Carbon\Carbon::parse($pago->mes)->translatedFormat('F');
+                        $wa = null;
+                        if ($apoderado && $pago->estado !== 'pagado') {
+                            $nombreApoderado = explode(' ', trim($apoderado->nombre))[0];
+                            $mensaje = "Hola {$nombreApoderado}, ¿cómo estás? Te escribo para recordarte el pago de las sesiones de "
+                                . explode(' ', trim($pago->paciente->nombre))[0] . " correspondiente a {$mesTexto}, por un total de "
+                                . $dinero($pago->valor_total) . ". ¡Muchas gracias! Saludos, {$profesional}.";
+                            $wa = \App\Support\Telefono::whatsapp($apoderado->telefono) . '?text=' . rawurlencode($mensaje);
                         }
+                        $badge = ['atrasado' => 'bg-danger', 'pendiente' => 'bg-warning', 'pagado' => 'bg-success'][$pago->estado] ?? 'bg-light';
                     @endphp
-                    <div class="p-3 d-grid border-bottom border-block-end-dashed">
-                        <button type="submit" class="btn btn-primary">Filtrar</button>
-                    </div>
-                    <div class="p-3 task-navigation border-bottom border-block-end-dashed">
-                        <ul class="list-unstyled task-main-nav mb-0">
-                            <li class="px-0 pt-2">
-                                <span class="fs-11 text-muted op-7 fw-semibold">MESES</span>
-                            </li>
-                            <li>
-                                <label class="d-flex align-items-center cursor-pointer">
-                                    <input type="radio" name="month_filter" value="todos" class="me-2"
-                                        {{ request('month_filter') == 'todos' || !request('month_filter') ? 'checked' : '' }}>
-                                    <i class="align-middle fs-16 me-2"></i>
-                                    <span>Todos</span>
-                                </label>
-                            </li>
-
-                            @foreach ($mesesAMostrar as $mes)
-                                <li>
-                                    <label class="d-flex align-items-center cursor-pointer">
-                                        <input type="radio" name="month_filter" value="{{ $mes->format('Y-m-d') }}" class="me-2"
-                                            {{ request('month_filter') == $mes->format('Y-m-d') ? 'checked' : '' }}>
-                                        <i class="align-middle fs-16 me-2"></i>
-                                        <span>{{ ucfirst($mes->translatedFormat('F')) }}</span>
-                                    </label>
-                                </li>
-                            @endforeach
-                        </ul>
-                    </div>
-                    
-                </form>
-
-                <div class="p-3 text-center">
-                    <img src="{{ asset('build/assets/images/media/media-66.png') }}" alt="" class="img-fluid">
-                </div>
-            </div>
-        </div>
-    </div>
-    <div class="col-xl-9">
-        <div class="row">
-            <div class="col-xl-12">
-                <div class="card custom-card">
-                    <div class="card-body p-0">
-                        <div class="d-flex p-3 align-items-center justify-content-between">
-                            <div>
-                                <h6 class="fw-semibold mb-0">Estados</h6>
+                    <div class="cc-pago d-flex align-items-center gap-3 px-3 py-3 {{ $pago->estado === 'atrasado' ? 'cc-pago-atrasado' : '' }}">
+                        @if ($pago->estado !== 'pagado')
+                            <input class="form-check-input flex-shrink-0 cc-sel" type="checkbox" name="pagos[]" value="{{ $pago->id_pago }}"
+                                   aria-label="Seleccionar pago de {{ $pago->paciente->nombre }}, {{ $mesTexto }}">
+                        @else
+                            <i class="ri-checkbox-circle-fill text-success fs-18 flex-shrink-0" aria-hidden="true"></i>
+                        @endif
+                        <x-avatar :nombre="$pago->paciente->nombre" size="avatar-md" class="d-none d-sm-inline-flex" />
+                        <a href="{{ route('pagos.show', $pago->id_pago) }}" class="flex-fill text-reset" style="min-width: 0;">
+                            <div class="fw-semibold text-truncate">{{ $pago->paciente->nombre }}</div>
+                            <div class="fs-12 text-muted">
+                                {{ ucfirst($mesTexto) }} {{ \Carbon\Carbon::parse($pago->mes)->year }}
+                                @if ($pago->estado === 'pagado' && $pago->fecha_pagado)
+                                    · pagado el {{ \Carbon\Carbon::parse($pago->fecha_pagado)->translatedFormat('j M') }}
+                                @endif
                             </div>
-                            <div>
-                                <ul class="nav nav-tabs nav-tabs-header mb-0 d-sm-flex d-block" role="tablist">
-                                    <li class="nav-item m-1">
-                                        <a class="nav-link active" data-bs-toggle="tab" role="tab" aria-current="page"
-                                        href="#todos" aria-selected="true">Todos</a>
-                                    </li>
-                                    <li class="nav-item m-1">
-                                        <a class="nav-link" data-bs-toggle="tab" role="tab" aria-current="page"
-                                        href="#pendientes" aria-selected="true">Pendientes</a>
-                                    </li>
-                                    <li class="nav-item m-1">
-                                        <a class="nav-link" data-bs-toggle="tab" role="tab" aria-current="page"
-                                        href="#atrasados" aria-selected="true">Atrasados</a>
-                                    </li>
-                                    <li class="nav-item m-1">
-                                        <a class="nav-link" data-bs-toggle="tab" role="tab" aria-current="page"
-                                        href="#pagados" aria-selected="true">Pagados</a>
-                                    </li>
-                                </ul>
-                            </div>
+                        </a>
+                        <div class="text-end">
+                            <div class="fw-semibold">{{ $dinero($pago->valor_total) }}</div>
+                            <span class="badge {{ $badge }}">{{ ucfirst($pago->estado) }}</span>
+                        </div>
+                        <div class="d-flex gap-1 flex-shrink-0">
+                            @if ($wa)
+                                <a href="{{ $wa }}" target="_blank" rel="noopener" class="btn btn-sm btn-success-light" title="Enviar recordatorio por WhatsApp a {{ $apoderado->nombre }}" aria-label="Recordatorio por WhatsApp a {{ $apoderado->nombre }}">
+                                    <i class="ri-whatsapp-line"></i><span class="d-none d-xl-inline ms-1">Recordar</span>
+                                </a>
+                            @elseif ($pago->estado !== 'pagado')
+                                <span class="btn btn-sm btn-light disabled" title="El apoderado no tiene teléfono registrado"><i class="ri-whatsapp-line"></i></span>
+                            @endif
+                            <a href="{{ route('pagos.show', $pago->id_pago) }}" class="btn btn-sm btn-light" title="Ver detalle" aria-label="Ver detalle del pago"><i class="ri-arrow-right-s-line"></i></a>
                         </div>
                     </div>
-                </div>
+                @empty
+                    <div class="text-center py-5 px-3">
+                        <i class="ri-checkbox-circle-line fs-40 text-success d-block mb-2"></i>
+                        <div class="fw-semibold">{{ $estadoFiltro === 'por-cobrar' ? '¡Todo al día! No hay pagos por cobrar.' : 'No hay pagos con estos filtros.' }}</div>
+                        <div class="text-muted fs-13">Usa “Generar pagos del mes” cuando cierres el mes.</div>
+                    </div>
+                @endforelse
             </div>
-            <div class="tab-content task-tabs-container">
-                <div class="tab-pane show active p-0" id="todos" role="tabpanel">
-                    <div class="row d-flex align-items-stretch">
-                        @if($pagos->isEmpty())
-                            <p class="text-center">No hay pagos registrados</p>
-                        @else
-                            @foreach ($pagos as $pago)
-                                <div class="col-md-6 d-flex">
-                                    <a href="{{ route('pagos.show', $pago->id_pago) }}" class="card custom-card flex-fill
-                                        @if($pago->estado === 'atrasado') task-pending-card
-                                        @elseif($pago->estado === 'pendiente') task-pending-card
-                                        @elseif($pago->estado === 'pagado') task-completed-card
-                                        @endif
-                                    " data-bs-toggle="modal" data-bs-target="#editPago{{ $pago->id_pago }}">
-                                        <div class="card-body">
-                                            <div class="d-flex justify-content-between flex-wrap gap-2">
-                                                <div>
-                                                    <p class="fw-semibold mb-3 d-flex align-items-center">
-                                                        <i class="ri-bookmark-fill fs-16 op-5 me-1 text-muted"></i>
-                                                        {{ ucfirst(\Carbon\Carbon::parse($pago->mes)->translatedFormat('F')) }} - {{ $pago->paciente->nombre }}
-                                                    </p>
-                                                    <p class="mb-2">Valor Total :
-                                                        <span class="fs-12 mb-1 text-muted">{{ '$' . number_format($pago->valor_total, 0, ',', '.') }}</span>
-                                                    </p>
-                                                    <p class="mb-2">Estado Pago: <span class="fs-12 mb-1 fw-semibold
-                                                        @if($pago->estado === 'atrasado') text-warning
-                                                        @elseif($pago->estado === 'pendiente') text-secondary
-                                                        @elseif($pago->estado === 'pagado') text-success
-                                                        @endif">
-                                                          {{ ucfirst($pago->estado) }}
-                                                    </span>
-                                                    </p>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </a>
-                                </div>
-                            @endforeach
-                        @endif
-                    </div>
-                </div>
-                <div class="tab-pane p-0" id="pendientes" role="tabpanel">
-                    <div class="row d-flex align-items-stretch">
-                        @if($pendientes->isEmpty())
-                            <p class="text-center">No hay pagos registrados</p>
-                        @else
-                            @foreach ($pendientes as $pago)
-                                <div class="col-md-6 d-flex">
-                                    <div class="card custom-card flex-fill
-                                        @if($pago->estado === 'atrasado') task-pending-card
-                                        @elseif($pago->estado === 'pendiente') task-pending-card
-                                        @elseif($pago->estado === 'pagado') task-completed-card
-                                        @endif
-                                    " data-bs-toggle="modal" data-bs-target="#editPago{{ $pago->id_pago }}">
-                                        <div class="card-body">
-                                            <div class="d-flex justify-content-between flex-wrap gap-2">
-                                                <div>
-                                                    <p class="fw-semibold mb-3 d-flex align-items-center">
-                                                        <a><i class="ri-bookmark-fill fs-16 op-5 me-1 text-muted"></i></a>
-                                                        {{ ucfirst(\Carbon\Carbon::parse($pago->mes)->translatedFormat('F')) }} - {{ $pago->paciente->nombre }}
-                                                    </p>
-                                                    <p class="mb-2">Valor Total :
-                                                        <span class="fs-12 mb-1 text-muted">{{ '$' . number_format($pago->valor_total, 0, ',', '.') }}</span>
-                                                    </p>
-                                                    <p class="mb-2">Estado Pago: <span class="fs-12 mb-1 fw-semibold
-                                                        @if($pago->estado === 'atrasado') text-warning
-                                                        @elseif($pago->estado === 'pendiente') text-secondary
-                                                        @elseif($pago->estado === 'pagado') text-success
-                                                        @endif">
-                                                          {{ ucfirst($pago->estado) }}
-                                                    </span>
-                                                    </p>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            @endforeach
-                        @endif
-                    </div>
-                </div>
-                <div class="tab-pane p-0" id="atrasados" role="tabpanel">
-                    <div class="row d-flex align-items-stretch">
-                        @if($atrasados->isEmpty())
-                            <p class="text-center">No hay pagos registrados</p>
-                        @else
-                            @foreach ($atrasados as $pago)
-                                <div class="col-md-6 d-flex">
-                                    <div class="card custom-card flex-fill
-                                        @if($pago->estado === 'atrasado') task-pending-card
-                                        @elseif($pago->estado === 'pendiente') task-pending-card
-                                        @elseif($pago->estado === 'pagado') task-completed-card
-                                        @endif
-                                    " data-bs-toggle="modal" data-bs-target="#editPago{{ $pago->id_pago }}">
-                                        <div class="card-body">
-                                            <div class="d-flex justify-content-between flex-wrap gap-2">
-                                                <div>
-                                                    <p class="fw-semibold mb-3 d-flex align-items-center">
-                                                        <a><i class="ri-bookmark-fill fs-16 op-5 me-1 text-muted"></i></a>
-                                                        {{ ucfirst(\Carbon\Carbon::parse($pago->mes)->translatedFormat('F')) }} - {{ $pago->paciente->nombre }}
-                                                    </p>
-                                                    <p class="mb-2">Valor Total :
-                                                        <span class="fs-12 mb-1 text-muted">{{ '$' . number_format($pago->valor_total, 0, ',', '.') }}</span>
-                                                    </p>
-                                                    <p class="mb-2">Estado Pago: <span class="fs-12 mb-1 fw-semibold
-                                                        @if($pago->estado === 'atrasado') text-warning
-                                                        @elseif($pago->estado === 'pendiente') text-secondary
-                                                        @elseif($pago->estado === 'pagado') text-success
-                                                        @endif">
-                                                          {{ ucfirst($pago->estado) }}
-                                                    </span>
-                                                    </p>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            @endforeach
-                        @endif
-                    </div>
-                </div>
-                <div class="tab-pane p-0" id="pagados" role="tabpanel">
-                    <div class="row d-flex align-items-stretch">
-                        @if($pagados->isEmpty())
-                            <p class="text-center">No hay pagos registrados</p>
-                        @else
-                            @foreach ($pagados as $pago)
-                                <div class="col-md-6 d-flex">
-                                    <div class="card custom-card flex-fill
-                                        @if($pago->estado === 'atrasado') task-pending-card
-                                        @elseif($pago->estado === 'pendiente') task-pending-card
-                                        @elseif($pago->estado === 'pagado') task-completed-card
-                                        @endif
-                                    " data-bs-toggle="modal" data-bs-target="#editPago{{ $pago->id_pago }}">
-                                        <div class="card-body">
-                                            <div class="d-flex justify-content-between flex-wrap gap-2">
-                                                <div>
-                                                    <p class="fw-semibold mb-3 d-flex align-items-center">
-                                                        <a><i class="ri-bookmark-fill fs-16 op-5 me-1 text-muted"></i></a>
-                                                        {{ ucfirst(\Carbon\Carbon::parse($pago->mes)->translatedFormat('F')) }} - {{ $pago->paciente->nombre }}
-                                                    </p>
-                                                    <p class="mb-2">Valor Total :
-                                                        <span class="fs-12 mb-1 text-muted">{{ '$' . number_format($pago->valor_total, 0, ',', '.') }}</span>
-                                                    </p>
-                                                    <p class="mb-2">Estado Pago: <span class="fs-12 mb-1 fw-semibold
-                                                        @if($pago->estado === 'atrasado') text-warning
-                                                        @elseif($pago->estado === 'pendiente') text-secondary
-                                                        @elseif($pago->estado === 'pagado') text-success
-                                                        @endif">
-                                                          {{ ucfirst($pago->estado) }}
-                                                    </span>
-                                                    </p>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            @endforeach
-                        @endif
-                    </div>
-                </div>
-            </div>        
-        </div>
+
+            {{-- Barra que aparece al seleccionar --}}
+            <div class="cc-barra-seleccion" id="barraSeleccion" hidden>
+                <label class="d-flex align-items-center gap-2 mb-0 cursor-pointer">
+                    <input class="form-check-input mt-0" type="checkbox" id="selTodos"> <span id="selTexto"></span>
+                </label>
+                <button type="submit" class="btn btn-success btn-sm"><i class="ri-check-double-line me-1"></i>Marcar como pagados</button>
+            </div>
+        </form>
     </div>
 </div>
-<!--End::row -->
-</div>
-
-@endsection
-@include('pages.modals.editPago')
 @include('pages.modals.genPago')
-@section('scripts')
-    <!-- FLAT PICKER JS -->
-    <script src="{{asset('build/assets/libs/flatpickr/flatpickr.min.js')}}"></script>
-
-
-
-
-  
-
-
-
-
-
-    
 @endsection
 
+@section('scripts')
+<script>
+    (function () {
+        var form = document.getElementById('formMarcarPagados');
+        var barra = document.getElementById('barraSeleccion');
+        var todos = document.getElementById('selTodos');
+        var sels = function () { return [...form.querySelectorAll('.cc-sel')]; };
+        function actualizar() {
+            var n = sels().filter(function (c) { return c.checked; }).length;
+            barra.hidden = n === 0;
+            document.getElementById('selTexto').textContent = n === 1 ? '1 seleccionado' : n + ' seleccionados';
+            todos.checked = n === sels().length;
+            todos.indeterminate = n > 0 && n < sels().length;
+        }
+        form.addEventListener('change', function (e) {
+            if (e.target === todos) sels().forEach(function (c) { c.checked = todos.checked; });
+            actualizar();
+        });
+        form.addEventListener('submit', function (e) {
+            var n = sels().filter(function (c) { return c.checked; }).length;
+            if (!confirm(n === 1 ? '¿Marcar 1 pago como pagado?' : '¿Marcar ' + n + ' pagos como pagados?')) {
+                e.preventDefault();
+                e.stopImmediatePropagation();
+            }
+        }, true);
+    })();
+</script>
+@endsection

@@ -18,65 +18,112 @@ class CalendarioController extends Controller
 
     public function index()
     {
-        $userId = Auth::id();
+        // Los eventos se cargan por rango desde eventos(); aquí solo se necesitan
+        // los alumnos para los formularios de agendar.
+        $pacientes = Paciente::delUsuario()->orderBy('nombre')->get();
 
-        $pacientes = Paciente::where('id_user', $userId)->get();
-        $sesiones = Sesion::with('paciente')
-            ->whereHas('paciente', function ($query) use ($userId) {
-                $query->where('id_user', $userId);
-            })
-            ->get();
-
-        $estadoSesiones = EstadoSesion::with('sesion.paciente')
-            ->whereHas('sesion.paciente', function ($query) use ($userId) {
-                $query->where('id_user', $userId);
-            })
-            ->get();
-
-        $reuniones = Reunion::with('paciente')
-            ->whereHas('paciente', function ($query) use ($userId) {
-                $query->where('id_user', $userId);
-            })
-            ->get();
-
-
-        // Próximas sesiones (semana actual)
-        $inicioSemana = Carbon::now('America/Santiago')->startOfWeek();
-        $finSemana = Carbon::now('America/Santiago')->endOfWeek();
-
-        $proximasSesiones = EstadoSesion::with('sesion.paciente')
-            ->whereHas('sesion.paciente', function ($query) use ($userId) {
-                $query->where('id_user', $userId);
-            })
-            ->where('fecha', '>=', $inicioSemana)
-            ->where('fecha', '<=', $finSemana)
-            ->orderBy('fecha', 'asc')
-            ->orderBy('hora_inicio', 'asc')
-            ->get();
-
-
-        $proximasReuniones = Reunion::with('paciente')
-            ->whereHas('paciente', function ($query) use ($userId) {
-                $query->where('id_user', $userId);
-            })
-            ->where('fecha', '>=', $inicioSemana)
-            ->where('fecha', '<=', $finSemana)
-            ->orderBy('fecha', 'asc')
-            ->orderBy('hora_inicio', 'asc')
-            ->get();
-
-
-
-
-        $proximosTodos = $proximasSesiones->merge($proximasReuniones);
-        //ordenar por fecha y hora
-        $proximosTodos = $proximosTodos->sortBy([
-            ['fecha', 'asc'],
-            ['hora_inicio', 'asc'],
-        ]);
-        return view('pages.calendario.index', compact('pacientes', 'sesiones', 'estadoSesiones', 'reuniones', 'proximasSesiones', 'proximasReuniones', 'proximosTodos'));
+        return view('pages.calendario.index', compact('pacientes'));
     }
 
+    /**
+     * Eventos (sesiones, reuniones y cumpleaños) entre ?start y ?end, en el
+     * formato que espera FullCalendar.
+     */
+    public function eventos(Request $request)
+    {
+        $request->validate(['start' => 'required|date', 'end' => 'required|date']);
+        $inicio = Carbon::parse($request->input('start'))->toDateString();
+        $fin = Carbon::parse($request->input('end'))->toDateString();
+
+        $colorSesion = fn ($estado) => match ($estado) {
+            'realizada' => '#2E9A78', 'cancelada', 'no avisó' => '#D9675B', default => '#3F8A9C',
+        };
+        $colorReunion = fn ($estado) => match ($estado) {
+            'realizada', 'realizada-sin-costo' => '#2E9A78', 'cancelada' => '#D9675B', default => '#9C6B98',
+        };
+
+        $sesiones = EstadoSesion::delUsuario()->with('sesion.paciente')
+            ->where('fecha', '>=', $inicio)->where('fecha', '<', $fin)->get()
+            ->map(fn ($e) => [
+                'id' => 's' . $e->id_estado,
+                'title' => '📓 ' . $e->sesion->paciente->nombre,
+                'start' => $e->fecha . 'T' . $e->hora_inicio,
+                'end' => $e->fecha . 'T' . $e->hora_final,
+                'color' => $colorSesion($e->estado),
+                'extendedProps' => [
+                    'tipo' => 'sesion', 'idReal' => $e->id_estado, 'estado' => $e->estado, 'notas' => $e->notas,
+                    'paciente' => $e->sesion->paciente->nombre,
+                    'urlPaciente' => route('pacientes.show', $e->sesion->paciente->id_paciente),
+                    'urlGuardar' => route('estado.updateCal', $e->id_estado),
+                    'urlMover' => route('calendario.mover', ['sesion', $e->id_estado]),
+                ],
+            ]);
+
+        $reuniones = Reunion::delUsuario()->with('paciente')
+            ->where('fecha', '>=', $inicio)->where('fecha', '<', $fin)->get()
+            ->map(fn ($r) => [
+                'id' => 'r' . $r->id_reunion,
+                'title' => '📋 ' . $r->paciente->nombre,
+                'start' => $r->fecha . 'T' . $r->hora_inicio,
+                'end' => $r->fecha . 'T' . $r->hora_final,
+                'color' => $colorReunion($r->estado),
+                'extendedProps' => [
+                    'tipo' => 'reunion', 'idReal' => $r->id_reunion, 'estado' => $r->estado, 'notas' => $r->notas,
+                    'paciente' => $r->paciente->nombre,
+                    'urlPaciente' => route('pacientes.show', $r->id_paciente),
+                    'urlGuardar' => route('reuniones.updateCal', $r->id_reunion),
+                    'urlMover' => route('calendario.mover', ['reunion', $r->id_reunion]),
+                ],
+            ]);
+
+        // Cumpleaños que caen dentro del rango (puede abarcar dos años)
+        $cumpleanos = collect();
+        $anios = array_unique([Carbon::parse($inicio)->year, Carbon::parse($fin)->year]);
+        foreach (Paciente::delUsuario()->whereNotNull('fecha_nacimiento')->get() as $p) {
+            foreach ($anios as $anio) {
+                $nac = Carbon::parse($p->fecha_nacimiento);
+                if ($nac->month === 2 && $nac->day === 29 && !Carbon::create($anio)->isLeapYear()) {
+                    continue;
+                }
+                $dia = Carbon::create($anio, $nac->month, $nac->day)->toDateString();
+                if ($dia >= $inicio && $dia < $fin) {
+                    $cumpleanos->push([
+                        'id' => 'c' . $p->id_paciente . '-' . $anio,
+                        'title' => '🎂 ' . $p->nombre . ' (' . ($anio - $nac->year) . ')',
+                        'start' => $dia,
+                        'allDay' => true,
+                        'color' => '#E9B44C',
+                        'textColor' => '#3A2A05',
+                        'editable' => false,
+                        'extendedProps' => ['tipo' => 'cumpleanos', 'urlPaciente' => route('pacientes.show', $p->id_paciente)],
+                    ]);
+                }
+            }
+        }
+
+        return response()->json($sesiones->concat($reuniones)->concat($cumpleanos)->values());
+    }
+
+    /**
+     * Reagenda una sesión o reunión arrastrándola en el calendario.
+     */
+    public function mover(Request $request, string $tipo, int $id)
+    {
+        $datos = $request->validate([
+            'fecha' => 'required|date_format:Y-m-d',
+            'hora_inicio' => 'required|date_format:H:i:s',
+            'hora_final' => 'required|date_format:H:i:s|after:hora_inicio',
+        ]);
+
+        $evento = match ($tipo) {
+            'sesion' => EstadoSesion::delUsuario()->findOrFail($id),
+            'reunion' => Reunion::delUsuario()->findOrFail($id),
+            default => abort(404),
+        };
+        $evento->update($datos);
+
+        return response()->json(['ok' => true, 'mensaje' => 'Evento reagendado.']);
+    }
 
     public function createReunion(Request $request)
     {

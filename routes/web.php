@@ -60,11 +60,14 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/calendario/createReunion', [CalendarioController::class, 'createReunion'])->name('calendario.createReunion');
     Route::post('/calendario/createSesion', [CalendarioController::class, 'createSesion'])->name('calendario.createSesion');
     Route::get('/calendario', [CalendarioController::class, 'index'])->name('calendario.index');
+    Route::get('/calendario/eventos', [CalendarioController::class, 'eventos'])->name('calendario.eventos');
+    Route::post('/calendario/{tipo}/{id}/mover', [CalendarioController::class, 'mover'])->whereIn('tipo', ['sesion', 'reunion'])->whereNumber('id')->name('calendario.mover');
     Route::post('/estado/{id}/updateCal', [EstadoController::class, 'updateCal'])->name('estado.updateCal');
     Route::post('/reuniones/{id}/updateCal', [ReunionController::class, 'updateCal'])->name('reuniones.updateCal');
     Route::post('/estado/{id}/updateIdx', [EstadoController::class, 'updateIdx'])->name('estado.updateIdx');
     Route::post('/reuniones/{id}/updateIdx', [ReunionController::class, 'updateIdx'])->name('reuniones.updateIdx');
     Route::get('/pagos', [PagoController::class, 'index'])->name('pagos.index');
+    Route::post('/pagos/marcar-pagados', [PagoController::class, 'marcarPagados'])->name('pagos.marcarPagados');
     Route::post('/pago/{id}/update', [PagoController::class, 'update'])->name('pago.update');
     Route::post('/pago/{id}/updatePac', [PagoController::class, 'updatePac'])->name('pago.updatePac');
     Route::post('/pago/create', [PagoController::class, 'create'])->name('pago.create');
