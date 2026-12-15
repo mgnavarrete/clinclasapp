@@ -60,6 +60,7 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/calendario/createReunion', [CalendarioController::class, 'createReunion'])->name('calendario.createReunion');
     Route::post('/calendario/createSesion', [CalendarioController::class, 'createSesion'])->name('calendario.createSesion');
     Route::get('/calendario', [CalendarioController::class, 'index'])->name('calendario.index');
+    Route::post('/dia/cerrar', [IndexController::class, 'cerrarDia'])->name('dia.cerrar');
     Route::get('/calendario/eventos', [CalendarioController::class, 'eventos'])->name('calendario.eventos');
     Route::post('/calendario/{tipo}/{id}/mover', [CalendarioController::class, 'mover'])->whereIn('tipo', ['sesion', 'reunion'])->whereNumber('id')->name('calendario.mover');
     Route::post('/estado/{id}/updateCal', [EstadoController::class, 'updateCal'])->name('estado.updateCal');

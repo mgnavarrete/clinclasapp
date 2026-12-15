@@ -371,3 +371,19 @@ a:hover { color: var(--cc-navy); }
     .team-header .d-flex.align-items-center:has(#filtrosAlumnos) { flex-wrap: wrap; width: 100%; gap: .5rem; }
     .team-header .d-flex.align-items-center:has(#filtrosAlumnos) > a { margin-left: 0 !important; }
 }
+
+/* ---------- Inicio: tarjeta Hoy compacta y modal Revisar día ---------- */
+.cc-hoy-icono { width: 3.25rem; height: 3.25rem; border-radius: 1rem; display: grid; place-items: center; font-size: 1.6rem;
+    background: rgba(233, 180, 76, .18); color: #B7862A; flex-shrink: 0; }
+.cc-hoy-icono.listo { background: rgba(46, 154, 120, .15); color: var(--cc-sage); }
+.cc-fila-dia { border-bottom: 1px solid var(--default-border); transition: background .15s; }
+.cc-fila-dia.cc-cambiada { background: rgba(63, 138, 156, .07); }
+.cc-estados .btn { border: 1px solid var(--default-border); background: #fff; color: var(--text-muted); font-weight: 600; }
+.cc-estados .btn-check:checked + .cc-estado-pendiente { background: #FBEFD3; border-color: #E9B44C; color: #8A6411; }
+.cc-estados .btn-check:checked + .cc-estado-realizada { background: #2E9A78; border-color: #2E9A78; color: #fff; }
+.cc-estados .btn-check:checked + .cc-estado-realizada-sin-costo { background: #6FBFA5; border-color: #6FBFA5; color: #fff; }
+.cc-estados .btn-check:checked + .cc-estado-no-aviso { background: #9C6B98; border-color: #9C6B98; color: #fff; }
+.cc-estados .btn-check:checked + .cc-estado-cancelada { background: #D9675B; border-color: #D9675B; color: #fff; }
+@media (max-width: 575.98px) { .cc-estados { width: 100%; } .cc-estados .btn { flex: 1; padding-inline: .25rem; font-size: .75rem; } }
+body.modal-open .cc-bottom-nav { display: none !important; }
+@media (max-width: 575.98px) { .cc-btn-revisar { width: 100%; } }

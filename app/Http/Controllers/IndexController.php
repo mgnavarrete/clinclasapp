@@ -193,4 +193,27 @@ class IndexController extends Controller
     {
         Pago::marcarAtrasados();
     }
+
+    /**
+     * Guarda de una vez los estados elegidos en "Revisar día".
+     */
+    public function cerrarDia(\Illuminate\Http\Request $request)
+    {
+        $datos = $request->validate([
+            'sesiones' => 'array',
+            'sesiones.*' => 'in:pendiente,cancelada,realizada,no avisó',
+            'reuniones' => 'array',
+            'reuniones.*' => 'in:pendiente,cancelada,realizada,realizada-sin-costo',
+        ]);
+
+        $n = 0;
+        foreach ($datos['sesiones'] ?? [] as $id => $estado) {
+            $n += EstadoSesion::delUsuario()->whereKey((int) $id)->where('estado', '!=', $estado)->update(['estado' => $estado]);
+        }
+        foreach ($datos['reuniones'] ?? [] as $id => $estado) {
+            $n += Reunion::delUsuario()->whereKey((int) $id)->where('estado', '!=', $estado)->update(['estado' => $estado]);
+        }
+
+        return redirect()->route('index')->with('success', $n === 0 ? 'No había cambios que guardar.' : ($n === 1 ? '1 actividad actualizada.' : "{$n} actividades actualizadas."));
+    }
 }

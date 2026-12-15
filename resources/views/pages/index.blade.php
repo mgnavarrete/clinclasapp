@@ -32,83 +32,6 @@
 <!-- Page Header Close -->
 
 
-    {{-- ======================= HOY ======================= --}}
-    <div class="row">
-        <div class="col-12">
-            <div class="card custom-card cc-hoy">
-                <div class="card-header d-flex flex-wrap gap-2 justify-content-between align-items-center">
-                    <div class="card-title mb-0">
-                        Hoy
-                        <span class="badge bg-primary-transparent ms-2">{{ $eventosHoy->count() }} {{ $eventosHoy->count() === 1 ? 'evento' : 'eventos' }}</span>
-                    </div>
-                    @if ($porMarcar->isNotEmpty())
-                        <a href="#por-marcar" class="btn btn-sm btn-outline-warning" data-bs-toggle="collapse" role="button" aria-expanded="false" aria-controls="por-marcar">
-                            <i class="ti ti-alert-circle me-1"></i>{{ $porMarcar->count() }} {{ $porMarcar->count() === 1 ? 'sesión pasada' : 'sesiones pasadas' }} sin marcar
-                        </a>
-                    @endif
-                </div>
-                <div class="card-body p-0">
-                    @forelse ($eventosHoy as $evento)
-                        @php
-                            $inicio = \Carbon\Carbon::parse($evento['hora_inicio']);
-                            $esAhora = now('America/Santiago')->format('H:i:s') >= $evento['hora_inicio'] && now('America/Santiago')->format('H:i:s') <= ($evento['hora_final'] ?: $evento['hora_inicio']);
-                        @endphp
-                        <div class="cc-evento d-flex flex-wrap align-items-center gap-3 px-3 px-md-4 py-3 {{ $esAhora ? 'cc-evento-ahora' : '' }}">
-                            <div class="cc-hora text-center">
-                                <div class="fw-bold fs-16">{{ $inicio->format('H:i') }}</div>
-                                @if ($evento['hora_final'] && $evento['hora_final'] !== '00:00:00')
-                                    <div class="text-muted fs-11">{{ \Carbon\Carbon::parse($evento['hora_final'])->format('H:i') }}</div>
-                                @endif
-                            </div>
-                            <x-avatar :nombre="$evento['paciente']->nombre ?? ''" size="avatar-md" />
-                            <div class="flex-fill" style="min-width: 10rem;">
-                                <a href="{{ route('pacientes.show', $evento['paciente']->id_paciente) }}" class="fw-semibold fs-15 d-block">{{ $evento['paciente']->nombre }}</a>
-                                <span class="text-muted fs-12">
-                                    {{ $evento['tipo'] === 'sesion' ? 'Sesión' : 'Reunión' }}
-                                    @if ($esAhora) · <span class="text-success fw-semibold">Ahora</span> @endif
-                                    @if ($evento['notas']) · <i class="ti ti-note"></i> {{ \Illuminate\Support\Str::limit($evento['notas'], 40) }} @endif
-                                </span>
-                            </div>
-                            <div class="d-flex align-items-center gap-2 ms-auto">
-                                @include('pages.partials.acciones-rapidas', ['tipo' => $evento['tipo'], 'id' => $evento['id'], 'estado' => $evento['estado'], 'notas' => $evento['notas']])
-                                <button type="button" class="btn btn-sm btn-light" data-bs-toggle="modal" data-bs-target="#{{ $evento['modal'] }}" title="Agregar notas o ver detalle">
-                                    <i class="ti ti-dots"></i>
-                                </button>
-                            </div>
-                        </div>
-                    @empty
-                        <div class="text-center text-muted py-5">
-                            <i class="ti ti-mood-smile fs-2 d-block mb-2"></i>
-                            No tienes sesiones ni reuniones agendadas para hoy.
-                        </div>
-                    @endforelse
-
-                    @if ($porMarcar->isNotEmpty())
-                        <div class="collapse border-top" id="por-marcar">
-                            <div class="px-3 px-md-4 pt-3 pb-1">
-                                <p class="fw-semibold mb-1">Sesiones pasadas sin marcar (últimos 30 días)</p>
-                                <p class="text-muted fs-12 mb-0">Los pagos del mes se calculan con las sesiones marcadas como realizadas o "no avisó".</p>
-                            </div>
-                            @foreach ($porMarcar as $estado)
-                                <div class="cc-evento d-flex flex-wrap align-items-center gap-3 px-3 px-md-4 py-2">
-                                    <div class="cc-hora text-center">
-                                        <div class="fw-bold">{{ ucfirst(\Carbon\Carbon::parse($estado->fecha)->locale('es')->translatedFormat('D j')) }}</div>
-                                        <div class="text-muted fs-11">{{ \Carbon\Carbon::parse($estado->hora_inicio)->format('H:i') }}</div>
-                                    </div>
-                                    <div class="flex-fill" style="min-width: 10rem;">
-                                        <a href="{{ route('pacientes.show', $estado->sesion->paciente->id_paciente) }}" class="fw-semibold">{{ $estado->sesion->paciente->nombre }}</a>
-                                    </div>
-                                    <div class="ms-auto">
-                                        @include('pages.partials.acciones-rapidas', ['tipo' => 'sesion', 'id' => $estado->id_estado, 'estado' => $estado->estado, 'notas' => $estado->notas])
-                                    </div>
-                                </div>
-                            @endforeach
-                        </div>
-                    @endif
-                </div>
-            </div>
-        </div>
-    </div>
 
     <div class="row d-flex align-items-stretch">
         <!-- Total de Pacientes -->
@@ -243,6 +166,58 @@
         </div>
     </div>
    
+
+    {{-- ======================= HOY ======================= --}}
+    @php
+        $ahoraHora = now('America/Santiago')->format('H:i:s');
+        $marcados = $eventosHoy->where('estado', '!=', 'pendiente')->count();
+        $enCurso = $eventosHoy->first(fn ($e) => $ahoraHora >= $e['hora_inicio'] && $ahoraHora <= ($e['hora_final'] ?: $e['hora_inicio']));
+        $proximo = $enCurso ?? $eventosHoy->first(fn ($e) => $e['hora_inicio'] > $ahoraHora);
+        $diaListo = $eventosHoy->isNotEmpty() && $marcados === $eventosHoy->count();
+    @endphp
+    <div class="row">
+        <div class="col-12">
+            <div class="card custom-card cc-hoy">
+                <div class="card-body d-flex flex-wrap align-items-center gap-3">
+                    <div class="cc-hoy-icono {{ $diaListo ? 'listo' : '' }}" aria-hidden="true">
+                        <i class="{{ $diaListo ? 'ri-check-double-line' : 'ri-sun-line' }}"></i>
+                    </div>
+                    <div class="flex-fill" style="min-width: 12rem;">
+                        @if ($eventosHoy->isEmpty())
+                            <div class="fw-semibold fs-16">Hoy no tienes sesiones ni reuniones</div>
+                            <div class="text-muted fs-13">Disfruta el día ✨</div>
+                        @elseif ($diaListo)
+                            <div class="fw-semibold fs-16">Día cerrado</div>
+                            <div class="text-muted fs-13">Las {{ $eventosHoy->count() }} {{ $eventosHoy->count() === 1 ? 'actividad quedó marcada' : 'actividades quedaron marcadas' }}.</div>
+                        @else
+                            <div class="fw-semibold fs-16">
+                                Hoy tienes {{ $eventosHoy->count() }} {{ $eventosHoy->count() === 1 ? 'actividad' : 'actividades' }}
+                            </div>
+                            <div class="text-muted fs-13">
+                                @if ($proximo)
+                                    {{ $enCurso ? 'Ahora' : 'Próxima' }}:
+                                    <strong class="text-dark">{{ \Carbon\Carbon::parse($proximo['hora_inicio'])->format('H:i') }} · {{ $proximo['paciente']->nombre }}</strong>
+                                    ·
+                                @endif
+                                {{ $marcados }} de {{ $eventosHoy->count() }} marcadas
+                            </div>
+                            <div class="progress cc-progreso mt-2" style="max-width: 18rem;" role="img" aria-label="{{ $marcados }} de {{ $eventosHoy->count() }} marcadas">
+                                <div class="progress-bar" style="width: {{ $eventosHoy->count() ? round($marcados * 100 / $eventosHoy->count()) : 0 }}%; background: #2E9A78;"></div>
+                            </div>
+                        @endif
+                        @if ($porMarcar->isNotEmpty())
+                            <div class="fs-12 mt-2 text-warning-emphasis"><i class="ri-error-warning-line me-1"></i>{{ $porMarcar->count() }} {{ $porMarcar->count() === 1 ? 'sesión de días anteriores' : 'sesiones de días anteriores' }} sin marcar</div>
+                        @endif
+                    </div>
+                    @if ($eventosHoy->isNotEmpty() || $porMarcar->isNotEmpty())
+                        <button type="button" class="btn {{ $diaListo && $porMarcar->isEmpty() ? 'btn-light' : 'btn-primary' }} btn-lg cc-btn-revisar" data-bs-toggle="modal" data-bs-target="#revisarDia">
+                            <i class="ri-list-check-3 me-1"></i>{{ $diaListo && $porMarcar->isEmpty() ? 'Ver día' : 'Revisar día' }}
+                        </button>
+                    @endif
+                </div>
+            </div>
+        </div>
+    </div>
 
     {{-- =============== PRÓXIMOS DÍAS · COBROS · CUMPLEAÑOS =============== --}}
     <div class="row">
@@ -439,9 +414,112 @@
 </div>
 @include('pages.modals.editEstadoIdx')
 @include('pages.modals.editReunionIdx')
+{{-- Revisar / cerrar el día --}}
+<div class="modal fade" id="revisarDia" tabindex="-1" aria-labelledby="revisarDiaTitulo" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable modal-fullscreen-sm-down">
+        <form class="modal-content" method="POST" action="{{ route('dia.cerrar') }}">
+            @csrf
+            <div class="modal-header">
+                <div>
+                    <h5 class="modal-title" id="revisarDiaTitulo">Revisar el día</h5>
+                    <div class="text-muted fs-13">{{ ucfirst(now('America/Santiago')->locale('es')->translatedFormat('l j \d\e F')) }}</div>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body p-0">
+                @php
+                    $opciones = [
+                        'sesion' => ['pendiente' => 'Pendiente', 'realizada' => 'Realizada', 'no avisó' => 'No avisó', 'cancelada' => 'Cancelada'],
+                        'reunion' => ['pendiente' => 'Pendiente', 'realizada' => 'Realizada', 'realizada-sin-costo' => 'Sin costo', 'cancelada' => 'Cancelada'],
+                    ];
+                    $fila = function ($tipo, $id, $estado, $hora, $paciente, $etiqueta) use ($opciones) {
+                        return compact('tipo', 'id', 'estado', 'hora', 'paciente', 'etiqueta') + ['opciones' => $opciones[$tipo]];
+                    };
+                    $filasHoy = $eventosHoy->map(fn ($e) => $fila($e['tipo'], $e['id'], $e['estado'], \Carbon\Carbon::parse($e['hora_inicio'])->format('H:i'), $e['paciente'], $e['tipo'] === 'sesion' ? 'Sesión' : 'Reunión'));
+                    $filasAntes = $porMarcar->map(fn ($e) => $fila('sesion', $e->id_estado, $e->estado, ucfirst(\Carbon\Carbon::parse($e->fecha)->locale('es')->translatedFormat('D j')), $e->sesion->paciente, \Carbon\Carbon::parse($e->hora_inicio)->format('H:i')));
+                @endphp
+
+                @if ($filasHoy->isNotEmpty())
+                    <div class="d-flex justify-content-between align-items-center px-3 px-md-4 pt-3 pb-2">
+                        <span class="fw-semibold">Hoy</span>
+                        <button type="button" class="btn btn-sm btn-success-light" data-marcar-todas="hoy"><i class="ri-check-double-line me-1"></i>Todas realizadas</button>
+                    </div>
+                    <div data-grupo="hoy">
+                        @foreach ($filasHoy as $f) @include('pages.partials.fila-revisar-dia', $f) @endforeach
+                    </div>
+                @endif
+
+                @if ($filasAntes->isNotEmpty())
+                    <div class="border-top mt-2">
+                        <a class="d-flex justify-content-between align-items-center px-3 px-md-4 py-3 text-reset" data-bs-toggle="collapse" href="#revisarAntes" role="button" aria-expanded="{{ $filasHoy->isEmpty() ? 'true' : 'false' }}" aria-controls="revisarAntes">
+                            <span>
+                                <span class="fw-semibold">Días anteriores sin marcar</span>
+                                <span class="badge bg-warning ms-1">{{ $filasAntes->count() }}</span>
+                                <span class="d-block text-muted fs-12">Los pagos del mes solo cuentan las sesiones marcadas.</span>
+                            </span>
+                            <i class="ri-arrow-down-s-line fs-20"></i>
+                        </a>
+                        <div class="collapse {{ $filasHoy->isEmpty() ? 'show' : '' }}" id="revisarAntes">
+                            <div class="text-end px-3 px-md-4 pb-2">
+                                <button type="button" class="btn btn-sm btn-success-light" data-marcar-todas="antes"><i class="ri-check-double-line me-1"></i>Todas realizadas</button>
+                            </div>
+                            <div data-grupo="antes">
+                                @foreach ($filasAntes as $f) @include('pages.partials.fila-revisar-dia', $f) @endforeach
+                            </div>
+                        </div>
+                    </div>
+                @endif
+            </div>
+            <div class="modal-footer justify-content-between">
+                <span class="text-muted fs-13" id="revisarDiaCambios">Sin cambios</span>
+                <div class="d-flex gap-2">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary" id="revisarDiaGuardar" disabled><i class="ri-save-line me-1"></i>Guardar</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
 @endsection
 
 @section('scripts')
+<script>
+    // Revisar día: cuenta cambios y solo envía las filas modificadas
+    (function () {
+        var modal = document.getElementById('revisarDia');
+        if (!modal) return;
+        var form = modal.querySelector('form');
+        function contar() {
+            var n = 0;
+            form.querySelectorAll('[data-fila]').forEach(function (fila) {
+                var sel = fila.querySelector('input:checked');
+                var cambio = sel && sel.value !== fila.dataset.original;
+                fila.classList.toggle('cc-cambiada', !!cambio);
+                if (cambio) n++;
+            });
+            document.getElementById('revisarDiaCambios').textContent = n === 0 ? 'Sin cambios' : (n === 1 ? '1 cambio' : n + ' cambios');
+            document.getElementById('revisarDiaGuardar').disabled = n === 0;
+        }
+        form.addEventListener('change', contar);
+        form.querySelectorAll('[data-marcar-todas]').forEach(function (b) {
+            b.addEventListener('click', function () {
+                form.querySelectorAll('[data-grupo="' + b.dataset.marcarTodas + '"] [data-fila]').forEach(function (fila) {
+                    var r = fila.querySelector('input[value="realizada"]');
+                    if (r && fila.dataset.original === 'pendiente') r.checked = true;
+                });
+                contar();
+            });
+        });
+        form.addEventListener('submit', function () {
+            // Las filas sin cambios no se envían
+            form.querySelectorAll('[data-fila]').forEach(function (fila) {
+                var sel = fila.querySelector('input:checked');
+                if (!sel || sel.value === fila.dataset.original) fila.querySelectorAll('input').forEach(function (i) { i.disabled = true; });
+            });
+        });
+    })();
+</script>
+
 <script src="{{ asset('build/assets/libs/chart.js/chart.min.js') }}"></script>
 <script>
     document.addEventListener('DOMContentLoaded', function () {
