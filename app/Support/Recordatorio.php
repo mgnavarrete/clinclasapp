@@ -22,9 +22,9 @@ class Recordatorio
         $primero = fn ($nombre) => explode(' ', trim((string) $nombre))[0];
         $mes = Carbon::parse($pago->mes)->locale('es')->translatedFormat('F');
 
-        return 'Hola ' . $primero(self::apoderado($pago)?->nombre) . ', ¿cómo estás? Te escribo para recordarte el pago de las sesiones de '
+        return 'Hola ' . $primero(self::apoderado($pago)?->nombre) . ', ¿cómo estás? Te escribo para enviarte el pago de las sesiones de '
             . $primero($pago->paciente->nombre) . " correspondiente a {$mes}, por un total de " . self::dinero($pago->valor_total)
-            . '. ¡Muchas gracias! Saludos, ' . config('transferencia.Titular') . '.';
+            . '. ¡Muchas gracias! Saludos.';
     }
 
     /** Enlace al chat con el mensaje escrito, o null si no corresponde recordar. */
