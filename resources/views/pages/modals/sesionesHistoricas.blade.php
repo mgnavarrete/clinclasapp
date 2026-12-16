@@ -68,7 +68,7 @@
                                         <h6 class="mb-3">Año {{ $anio }}</h6>
                                         <p class="mb-1">
                                             <span class="badge bg-success me-1">Realizadas</span>
-                                            {{ $citasAnio->where('estado', 'realizada')->count() }}
+                                            {{ $citasAnio->whereIn('estado', \App\Models\EstadoSesion::HECHAS)->count() }}
                                         </p>
                                         <p class="mb-1">
                                             <span class="badge bg-warning me-1">Pendientes</span>

@@ -142,7 +142,7 @@
         calendar.render();
 
         var estados = {
-            sesion: [['pendiente', 'Pendiente'], ['realizada', 'Realizada'], ['no avisó', 'No avisó'], ['cancelada', 'Cancelada']],
+            sesion: [['pendiente', 'Pendiente'], ['realizada', 'Realizada'], ['realizada-pagada', 'Pagada por adelantado'], ['realizada-sin-costo', 'Sin costo'], ['no avisó', 'No avisó'], ['cancelada', 'Cancelada']],
             reunion: [['pendiente', 'Pendiente'], ['realizada', 'Realizada'], ['realizada-sin-costo', 'Sin costo'], ['cancelada', 'Cancelada']]
         };
         var hora = function (d) { return d ? d.toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' }) : ''; };

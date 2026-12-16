@@ -12,6 +12,16 @@ class Reunion extends Model
 
     public const RUTA_PACIENTE = 'paciente';
 
+    protected static function booted(): void
+    {
+        // Si el pago del mes ya estaba generado, su total queda al día
+        static::saved(function (self $r) {
+            if ($r->wasRecentlyCreated || $r->wasChanged(['estado', 'fecha', 'valor'])) {
+                Pago::actualizarPendiente($r->id_paciente, $r->fecha, $r->getOriginal('fecha'));
+            }
+        });
+    }
+
     /**
      * The table associated with the model.
      *

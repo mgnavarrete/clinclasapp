@@ -68,7 +68,7 @@
                     </div>
                     @php
                         $conteo = [
-                            'realizada' => $estadoSesiones->where('estado', 'realizada')->count(),
+                            'realizada' => $estadoSesiones->whereIn('estado', \App\Models\EstadoSesion::HECHAS)->count(),
                             'no avisó' => $estadoSesiones->where('estado', 'no avisó')->count(),
                             'cancelada' => $estadoSesiones->where('estado', 'cancelada')->count(),
                             'pendiente' => $estadoSesiones->where('estado', 'pendiente')->count(),
@@ -379,7 +379,7 @@
                                         @php
                                             $fecha = \Carbon\Carbon::parse($estado->fecha);
                                             $badge = match ($estado->estado) {
-                                                'realizada' => 'bg-success', 'cancelada' => 'bg-danger', 'no avisó' => 'bg-secondary', default => 'bg-warning',
+                                                'realizada', 'realizada-pagada', 'realizada-sin-costo' => 'bg-success', 'cancelada' => 'bg-danger', 'no avisó' => 'bg-secondary', default => 'bg-warning',
                                             };
                                         @endphp
                                         <div class="cc-evento d-flex flex-wrap align-items-center gap-3 py-3 {{ $fecha->isToday() ? 'cc-evento-ahora' : '' }}">
@@ -388,7 +388,7 @@
                                                 <div class="text-muted fs-11">{{ \Carbon\Carbon::parse($estado->hora_inicio)->format('H:i') }}–{{ \Carbon\Carbon::parse($estado->hora_final)->format('H:i') }}</div>
                                             </div>
                                             <div class="flex-fill" style="min-width: 9rem;">
-                                                <span class="badge {{ $badge }}">{{ ucfirst($estado->estado) }}</span>
+                                                <span class="badge {{ $badge }}">{{ \App\Models\EstadoSesion::etiqueta($estado->estado) }}</span>
                                                 <div class="fs-12 text-muted mt-1">{{ $estado->notas ?: 'Sin notas' }}</div>
                                             </div>
                                             <div class="d-flex align-items-center gap-2 ms-auto">
@@ -503,7 +503,7 @@
                                     @forelse ($sesionesRestoAnio as $estado)
                                     <div class="col-md-6 d-flex">
                                         <div class="card custom-card flex-fill
-                                            @if($estado->estado === 'realizada') task-completed-card
+                                            @if(in_array($estado->estado, \App\Models\EstadoSesion::HECHAS)) task-completed-card
                                             @elseif($estado->estado === 'pendiente') task-pending-card
                                             @elseif($estado->estado === 'cancelada') task-inprogress-card
                                             @elseif($estado->estado === 'no avisó') task-inprogress-card
@@ -518,12 +518,12 @@
                                                         </p>
 
                                                         <p class="mb-3">Estado Sesión: <span class="fs-12 mb-1 fw-semibold
-                                                            @if($estado->estado === 'realizada') text-success 
+                                                            @if(in_array($estado->estado, \App\Models\EstadoSesion::HECHAS)) text-success 
                                                             @elseif($estado->estado === 'pendiente') text-secondary
                                                             @elseif($estado->estado === 'cancelada') text-danger
                                                             @elseif($estado->estado === 'no avisó') text-warning
                                                             @endif">
-                                                              {{ ucfirst($estado->estado) }}
+                                                              {{ \App\Models\EstadoSesion::etiqueta($estado->estado) }}
                                                         </span>
                                                         </p>                                                    
                                                         

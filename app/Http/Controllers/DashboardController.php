@@ -242,7 +242,7 @@ class DashboardController extends Controller
         $ingresosSesiones = EstadoSesion::whereHas('sesion.paciente', function($query) use ($userId) {
             $query->where('id_user', $userId);
         })
-        ->whereIn('estado', ['realizada', 'no avisó'])
+        ->whereIn('estado', EstadoSesion::COBRABLES)
         ->whereYear('created_at', Carbon::now()->year)
         ->with('sesion')
         ->get()

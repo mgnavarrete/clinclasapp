@@ -83,7 +83,7 @@
                         $apoderado = $pago->paciente->tutores->first(fn ($t) => \App\Support\Telefono::whatsapp($t->telefono));
                         $mesTexto = \Carbon\Carbon::parse($pago->mes)->translatedFormat('F');
                         $wa = null;
-                        if ($apoderado && $pago->estado !== 'pagado') {
+                        if ($apoderado && $pago->estado !== 'pagado' && $pago->valor_total > 0) {
                             $nombreApoderado = explode(' ', trim($apoderado->nombre))[0];
                             $mensaje = "Hola {$nombreApoderado}, ¿cómo estás? Te escribo para recordarte el pago de las sesiones de "
                                 . explode(' ', trim($pago->paciente->nombre))[0] . " correspondiente a {$mesTexto}, por un total de "
@@ -118,7 +118,7 @@
                                 <a href="{{ $wa }}" target="_blank" rel="noopener" class="btn btn-sm btn-success-light" title="Enviar recordatorio por WhatsApp a {{ $apoderado->nombre }}" aria-label="Recordatorio por WhatsApp a {{ $apoderado->nombre }}">
                                     <i class="ri-whatsapp-line"></i><span class="d-none d-xl-inline ms-1">Recordar</span>
                                 </a>
-                            @elseif ($pago->estado !== 'pagado')
+                            @elseif ($pago->estado !== 'pagado' && $pago->valor_total > 0)
                                 <span class="btn btn-sm btn-light disabled" title="El apoderado no tiene teléfono registrado"><i class="ri-whatsapp-line"></i></span>
                             @endif
                             <a href="{{ route('pagos.show', $pago->id_pago) }}" class="btn btn-sm btn-light" title="Ver detalle" aria-label="Ver detalle del pago"><i class="ri-arrow-right-s-line"></i></a>

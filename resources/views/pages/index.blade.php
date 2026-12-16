@@ -319,12 +319,10 @@
                                                                         'pendiente' => 'bg-warning',
                                                                         'cancelada' => 'bg-danger',
                                                                         'realizada' => 'bg-success',
-                                                                        'realizada-sin-costo' => 'bg-success',
+                                                                        'realizada-sin-costo', 'realizada-pagada' => 'bg-success',
                                                                         default => 'bg-light text-muted'
                                                                     };
-                                                                    $estadoLabel = strtolower($evento['estado']) === 'realizada-sin-costo'
-                                                                        ? 'Realizada (sin costo)'
-                                                                        : ucfirst($evento['estado']);
+                                                                    $estadoLabel = \App\Models\EstadoSesion::etiqueta($evento['estado']);
                                                                 @endphp
                                                                 <span class="float-end badge {{ $colorEstado }} timeline-badge mt-0 mt-sm-0">
                                                                     {{ $estadoLabel }}
@@ -505,7 +503,8 @@
             b.addEventListener('click', function () {
                 form.querySelectorAll('[data-grupo="' + b.dataset.marcarTodas + '"] [data-fila]').forEach(function (fila) {
                     var r = fila.querySelector('input[value="realizada"]');
-                    if (r && fila.dataset.original === 'pendiente') r.checked = true;
+                    var actual = fila.querySelector('input:checked');
+                    if (r && actual && actual.value === 'pendiente') r.checked = true;
                 });
                 contar();
             });

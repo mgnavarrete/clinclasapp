@@ -91,7 +91,7 @@
                         <strong>Proceso Automático:</strong> Se generarán los pagos para todos los pacientes activos del mes seleccionado.
                         <br>
                         <small class="mt-2 d-block">
-                            <i class="ri-check-line me-1"></i>Se calcularán las sesiones realizadas y no avisadas
+                            <i class="ri-check-line me-1"></i>Se cobran las sesiones realizadas y no avisadas (no las pagadas por adelantado ni las sin costo)
                             <br>
                             <i class="ri-check-line me-1"></i>Se incluirán las reuniones del mes
                             <br>

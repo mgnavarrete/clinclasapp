@@ -189,12 +189,8 @@
                         
                                                         @foreach ($eventos as $evento)
                                                         @php
-                                                            $estadoLabel = $evento['estado'] === 'realizada-sin-costo'
-                                                                ? 'Realizada (sin costo)'
-                                                                : ucfirst($evento['estado']);
-                                                            $valorCobradoEvento = ($evento['tipo'] === 'Reunión' && $evento['estado'] === 'realizada-sin-costo')
-                                                                ? 0
-                                                                : $evento['valor'];
+                                                            $estadoLabel = \App\Models\EstadoSesion::etiqueta($evento['estado']);
+                                                            $valorCobradoEvento = $evento['estado'] === 'realizada' ? $evento['valor'] : 0;
                                                         @endphp
                                                         <tr>
                                                             <td>
@@ -203,7 +199,7 @@
                                                                 </div>
                                                             </td>
                                                             
-                                                            @if(in_array($evento['estado'], ['realizada', 'realizada-sin-costo']))
+                                                            @if(in_array($evento['estado'], \App\Models\EstadoSesion::HECHAS))
                                                             <td>
                                                                 Realizada el {{ \Carbon\Carbon::parse($evento['fecha'])->translatedFormat('j \d\e F') }} desde {{ \Carbon\Carbon::parse($evento['hora_inicio'])->format('H:i') }} a {{ \Carbon\Carbon::parse($evento['hora_final'])->format('H:i') }}.
                                                                 {{ empty($evento['notas']) ? 'Sin notas.' : $evento['notas'] }}
@@ -218,6 +214,9 @@
                                                             </td>
                                                             <td>
                                                                 ${{ number_format($valorCobradoEvento, 0, ',', '.') }}
+@if ($evento['estado'] === 'realizada-pagada')
+<div class="text-muted" style="font-size: .75rem;">Ya pagada: ${{ number_format($evento['valor'], 0, ',', '.') }}</div>
+@endif
                                                             </td>
                                                             @elseif($evento['estado'] === 'pendiente')
                                                             <td>
@@ -274,20 +273,9 @@
                                         
                                                         <tr>
                                                             @php
-                                                            $total_reuniones = 0;
-                                                            $total_valor = 0;
-                                                            $total_sesiones = 0;
-                                                            foreach ($eventos as $evento) {
-                                                            if ($evento['tipo'] === 'Reunión' && $evento['estado'] === 'realizada') {
-                                                                    $total_reuniones += intval($evento['valor']);
-                                                                }
-                                                            if ($evento['tipo'] === 'Sesión' && $evento['estado'] === 'realizada') {
-                                                                $total_sesiones += intval($evento['valor']);
-                                                            }
-                                                            if ($evento['tipo'] === 'Sesión' && $evento['estado'] === 'no avisó') {
-                                                                $total_sesiones += intval($evento['valor']);
-                                                            }
-                                                            }
+                                                            $total_reuniones = $eventos->where('tipo', 'Reunión')->where('estado', 'realizada')->sum(fn ($e) => intval($e['valor']));
+                                        $total_sesiones = $eventos->where('tipo', 'Sesión')->whereIn('estado', \App\Models\EstadoSesion::COBRABLES)->sum(fn ($e) => intval($e['valor']));
+                                        $total_adelantado = $eventos->where('tipo', 'Sesión')->where('estado', 'realizada-pagada')->sum(fn ($e) => intval($e['valor']));
 
                                                             @endphp
                                                             <td colspan="3"></td>
@@ -311,6 +299,12 @@
                                                                                 <p class="mb-0 fw-semibold fs-15">${{ number_format($total_reuniones, 0, ',', '.') }}</p>
                                                                             </td>
                                                                         </tr>
+                                                    @if ($total_adelantado > 0)
+                                                    <tr>
+                                                        <th scope="row"><p class="mb-0 text-muted">Pagado por adelantado :</p></th>
+                                                        <td><p class="mb-0 text-muted">${{ number_format($total_adelantado, 0, ',', '.') }} (no se cobra)</p></td>
+                                                    </tr>
+                                                    @endif
                                                                         <tr>
                                                                             <th scope="row">
                                                                                 <p class="mb-0 fs-14">Total a Pagar :</p>

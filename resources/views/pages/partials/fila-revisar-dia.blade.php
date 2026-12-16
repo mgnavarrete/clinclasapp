@@ -13,4 +13,15 @@
             <label class="btn cc-estado-{{ \Illuminate\Support\Str::slug($valor) }}" for="{{ $uid }}">{{ $texto }}</label>
         @endforeach
     </div>
+    @if ($tipo === 'sesion')
+        {{-- Solo aparece si la sesión se realizó. "Se cobra" es el mismo radio que "Realizada" --}}
+        <div class="cc-cobro">
+            <span class="text-muted fs-12">Cobro:</span>
+            <label class="cc-chip" data-valor="realizada" for="rd-sesion-{{ $id }}-realizada">Se cobra</label>
+            @foreach (['realizada-pagada' => 'Pagada por adelantado', 'realizada-sin-costo' => 'Sin costo'] as $valor => $texto)
+                <input type="radio" class="btn-check" name="{{ $campo }}" id="rd-sesion-{{ $id }}-{{ $valor }}" value="{{ $valor }}" @checked($estado === $valor)>
+                <label class="cc-chip" data-valor="{{ $valor }}" for="rd-sesion-{{ $id }}-{{ $valor }}">{{ $texto }}</label>
+            @endforeach
+        </div>
+    @endif
 </div>

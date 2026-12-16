@@ -34,14 +34,14 @@
                                         @php
                                             $badgeClass = match($estado->estado) {
                                                 'pendiente' => 'bg-warning',
-                                                'realizada' => 'bg-success',
+                                                'realizada', 'realizada-pagada', 'realizada-sin-costo' => 'bg-success',
                                                 'cancelada' => 'bg-danger',
                                                 'no avisó' => 'bg-secondary',
                                                 default => 'bg-secondary'
                                             };
                                         @endphp
                                         <span class="badge {{ $badgeClass }} fs-12">
-                                            <i class="ri-bookmark-line me-1"></i>{{ ucfirst($estado->estado) }}
+                                            <i class="ri-bookmark-line me-1"></i>{{ \App\Models\EstadoSesion::etiqueta($estado->estado) }}
                                         </span>
                                         <br>
                                         <small class="text-muted">Próxima sesión</small>
@@ -71,10 +71,9 @@
                                 <i class="ri-bookmark-line me-1"></i>Estado de la Sesión
                             </label>
                             <select class="form-select form-select-lg bg-outline-primary" id="estado{{ $estado->id_estado }}" name="estado">
-                                <option value="pendiente" {{ $estado->estado === 'pendiente' ? 'selected' : '' }}>Pendiente</option>
-                                <option value="cancelada" {{ $estado->estado === 'cancelada' ? 'selected' : '' }}>Cancelada</option>
-                                <option value="no avisó" {{ $estado->estado === 'no avisó' ? 'selected' : '' }}>No Avisó</option>
-                                <option value="realizada" {{ $estado->estado === 'realizada' ? 'selected' : '' }}>Realizada</option>
+                                @foreach (\App\Models\EstadoSesion::ESTADOS as $valor => $texto)
+                                    <option value="{{ $valor }}" @selected($estado->estado === $valor)>{{ $texto }}</option>
+                                @endforeach
                             </select>
                         </div>
                         

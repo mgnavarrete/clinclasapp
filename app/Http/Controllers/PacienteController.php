@@ -226,7 +226,7 @@ class PacienteController extends Controller
         })->values();
 
         $sesionesCanceladas = $estadoSesiones->where('estado', 'cancelada')->count();
-        $sesionesRealizadas = $estadoSesiones->where('estado', 'realizada')->count();
+        $sesionesRealizadas = $estadoSesiones->whereIn('estado', EstadoSesion::HECHAS)->count();
         $sesionesPendientes = $estadoSesiones->where('estado', 'pendiente')->count();
 
         $reuniones = Reunion::where('id_paciente', $id)->get();

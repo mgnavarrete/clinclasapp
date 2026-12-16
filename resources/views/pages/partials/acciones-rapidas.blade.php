@@ -26,4 +26,22 @@
             </button>
         </form>
     @endforeach
+    @if ($tipo === 'sesion')
+        @php $noSeCobra = ['realizada-pagada' => 'Pagada por adelantado', 'realizada-sin-costo' => 'Sin costo']; @endphp
+        <div class="dropdown">
+            <button type="button" class="btn btn-sm {{ isset($noSeCobra[$estado]) ? 'btn-success' : 'btn-outline-success' }} dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">{{ $noSeCobra[$estado] ?? 'No se cobra' }}</button>
+            <ul class="dropdown-menu dropdown-menu-end">
+                @foreach ($noSeCobra as $valor => $texto)
+                    <li>
+                        <form method="POST" action="{{ $ruta }}" class="m-0">
+                            @csrf
+                            <input type="hidden" name="estado" value="{{ $valor }}">
+                            <input type="hidden" name="notas" value="{{ $notas }}">
+                            <button type="submit" class="dropdown-item">Realizada · {{ strtolower($texto) }}</button>
+                        </form>
+                    </li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
 </div>

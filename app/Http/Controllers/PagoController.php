@@ -156,42 +156,8 @@ class PagoController extends Controller
                     Log::info("Sesiones encontradas: " . $sesionesPaciente->count());
 
                     if ($sesionesPaciente->isNotEmpty()) {
-                        $sesionValor = $sesionesPaciente->first()->valor;
-                        Log::info("Valor de sesión: " . $sesionValor);
-
-                        // obtener las estadoSesiones del mes de $mes y-m-d
-                        $estadoSesiones = EstadoSesion::whereIn('id_sesion', $sesionesPaciente->pluck('id_sesion'))
-                            ->whereIn('estado', ['no avisó', 'realizada'])
-                            ->get();
-
-                        Log::info("Estados de sesión encontrados: " . $estadoSesiones->count());
-                        $reuniones = Reunion::where('id_paciente', $paciente->id_paciente)
-                            ->whereIn('estado', ['realizada', 'realizada-sin-costo'])
-                            ->get();
-
-                        $mesComparar = Carbon::parse($mes)->format('Y-m');
-                        $valorSesiones = 0;
-                        $datainfo = "no entro";
-                        foreach ($estadoSesiones as $estadoSesion) {
-                            $mesEstado = Carbon::parse($estadoSesion->fecha)->format('Y-m');
-
-                            if ($mesEstado === $mesComparar) {
-                                $datainfo = $sesionValor;
-                                $valorSesiones += $sesionValor;
-                            }
-                        }
-                        $valorReuniones = 0;
-                        foreach ($reuniones as $reunion) {
-                            $mesReunion = Carbon::parse($reunion->fecha)->format('Y-m');
-
-                            if ($mesReunion === $mesComparar && $reunion->estado === 'realizada') {
-                                $valorReuniones += $reunion->valor;
-                            }
-                        }
-
-                        $valorTotal = $valorSesiones + $valorReuniones;
-
-                        Log::info("Mes a comparar: {$mesComparar}, Valor sesiones: {$valorSesiones}, Valor reuniones: {$valorReuniones}, Valor total: {$valorTotal}");
+                        $valorTotal = Pago::calcularTotal($paciente->id_paciente, $mes);
+                        Log::info("Mes: {$mes}, Valor total: {$valorTotal}");
 
                         // buscar pago del paciente de ese mes
                         $pago = Pago::where('id_paciente', $paciente->id_paciente)
@@ -213,7 +179,7 @@ class PagoController extends Controller
                             Log::info("No se crea pago: valorTotal es 0");
                         } elseif ($pago->estado === 'pagado') {
                             Log::info("No se actualiza pago: ya está pagado");
-                        } elseif ($valorTotal > 0) {
+                        } else {
                             Log::info("ACTUALIZANDO PAGO existente {$pago->id_pago}");
                             $pago->update([
                                 'valor_total' => $valorTotal,
@@ -285,20 +251,8 @@ class PagoController extends Controller
             ]);
         }
         $eventos = $eventos->sortBy('fecha');
-        $total_reuniones = 0;
-        $total_valor = 0;
-        $total_sesiones = 0;
-        foreach ($eventos as $evento) {
-            if ($evento['tipo'] === 'Reunión' && $evento['estado'] === 'realizada') {
-                $total_reuniones += intval($evento['valor']);
-            }
-            if ($evento['tipo'] === 'Sesión' && $evento['estado'] === 'realizada') {
-                $total_sesiones += intval($evento['valor']);
-            }
-            if ($evento['tipo'] === 'Sesión' && $evento['estado'] === 'no avisó') {
-                $total_sesiones += intval($evento['valor']);
-            }
-        }
+        $total_reuniones = $eventos->where('tipo', 'Reunión')->where('estado', 'realizada')->sum(fn ($e) => intval($e['valor']));
+        $total_sesiones = $eventos->where('tipo', 'Sesión')->whereIn('estado', EstadoSesion::COBRABLES)->sum(fn ($e) => intval($e['valor']));
         $total_valor = $total_reuniones + $total_sesiones;
 
         $pago->update([

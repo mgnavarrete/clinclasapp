@@ -41,7 +41,7 @@ class IndexController extends Controller
             ->whereHas('sesion.paciente', function ($query) {
                 $query->where('id_user', Auth::user()->id);
             })
-            ->whereIn('estado', ['realizada', 'no avisó'])
+            ->whereIn('estado', EstadoSesion::COBRABLES)
             ->get();
 
         $estadoSesionesRealizadasMesActual = $estadoSesionesRealizadas->filter(function ($estadoSesion) use ($mesActual) {
@@ -201,17 +201,18 @@ class IndexController extends Controller
     {
         $datos = $request->validate([
             'sesiones' => 'array',
-            'sesiones.*' => 'in:pendiente,cancelada,realizada,no avisó',
+            'sesiones.*' => \Illuminate\Validation\Rule::in(array_keys(EstadoSesion::ESTADOS)),
             'reuniones' => 'array',
             'reuniones.*' => 'in:pendiente,cancelada,realizada,realizada-sin-costo',
         ]);
 
         $n = 0;
         foreach ($datos['sesiones'] ?? [] as $id => $estado) {
-            $n += EstadoSesion::delUsuario()->whereKey((int) $id)->where('estado', '!=', $estado)->update(['estado' => $estado]);
+            // Uno a uno, para que cada cambio actualice el pago del mes
+            $n += EstadoSesion::delUsuario()->whereKey((int) $id)->where('estado', '!=', $estado)->get()->each->update(['estado' => $estado])->count();
         }
         foreach ($datos['reuniones'] ?? [] as $id => $estado) {
-            $n += Reunion::delUsuario()->whereKey((int) $id)->where('estado', '!=', $estado)->update(['estado' => $estado]);
+            $n += Reunion::delUsuario()->whereKey((int) $id)->where('estado', '!=', $estado)->get()->each->update(['estado' => $estado])->count();
         }
 
         return redirect()->route('index')->with('success', $n === 0 ? 'No había cambios que guardar.' : ($n === 1 ? '1 actividad actualizada.' : "{$n} actividades actualizadas."));

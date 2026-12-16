@@ -36,7 +36,7 @@ class CalendarioController extends Controller
         $fin = Carbon::parse($request->input('end'))->toDateString();
 
         $colorSesion = fn ($estado) => match ($estado) {
-            'realizada' => '#2E9A78', 'cancelada', 'no avisó' => '#D9675B', default => '#3F8A9C',
+            'realizada', 'realizada-pagada', 'realizada-sin-costo' => '#2E9A78', 'cancelada', 'no avisó' => '#D9675B', default => '#3F8A9C',
         };
         $colorReunion = fn ($estado) => match ($estado) {
             'realizada', 'realizada-sin-costo' => '#2E9A78', 'cancelada' => '#D9675B', default => '#9C6B98',
