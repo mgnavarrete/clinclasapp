@@ -118,14 +118,12 @@
                                                     <h6 class="card-title text-warning mb-3">
                                                         <i class="ri-bank-line me-2"></i>Datos de Transferencia
                                                     </h6>
-                                                    @forelse (config('transferencia.' . $pago->paciente->id_user, []) as $campo => $valor)
+                                                    @foreach (config('transferencia') as $campo => $valor)
                                                         <div class="mb-2">
                                                             <span class="text-muted fs-12">{{ $campo }}:</span>
                                                             <p class="mb-1 {{ $loop->first ? 'fw-bold' : '' }}">{{ $valor }}</p>
                                                         </div>
-                                                    @empty
-                                                        <p class="text-muted mb-0">Sin datos de transferencia configurados.</p>
-                                                    @endforelse
+                                                    @endforeach
                                                 </div>
                                             </div>
                                         </div>

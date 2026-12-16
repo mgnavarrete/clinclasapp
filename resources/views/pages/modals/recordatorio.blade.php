@@ -1,5 +1,5 @@
 {{-- Recordatorio de pago con imagen. Lo abre cualquier enlace con data-recordatorio (ver public/js/recordatorio.js) --}}
-<div class="modal fade" id="recordatorio" tabindex="-1" aria-labelledby="recordatorioTitulo" aria-hidden="true" data-logo="{{ asset('build/assets/images/brand-logos/toggle-logo.png') }}">
+<div class="modal fade" id="recordatorio" tabindex="-1" aria-labelledby="recordatorioTitulo" aria-hidden="true" data-logo="{{ asset('build/assets/images/brand-logos/desktop-logo.png') }}">
     <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content">
             <div class="modal-header">

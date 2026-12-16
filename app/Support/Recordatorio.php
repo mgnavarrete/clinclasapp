@@ -7,7 +7,6 @@ use App\Models\Pago;
 use App\Models\Reunion;
 use App\Models\Tutor;
 use Carbon\Carbon;
-use Illuminate\Support\Facades\Auth;
 
 /** Recordatorio de pago por WhatsApp: a quién, el mensaje y los datos de la imagen. */
 class Recordatorio
@@ -18,11 +17,6 @@ class Recordatorio
         return $pago->paciente->tutores->first(fn ($t) => Telefono::whatsapp($t->telefono));
     }
 
-    public static function profesional(): string
-    {
-        return trim(explode('|', Auth::user()->name)[0]);
-    }
-
     public static function mensaje(Pago $pago): string
     {
         $primero = fn ($nombre) => explode(' ', trim((string) $nombre))[0];
@@ -30,7 +24,7 @@ class Recordatorio
 
         return 'Hola ' . $primero(self::apoderado($pago)?->nombre) . ', ¿cómo estás? Te escribo para recordarte el pago de las sesiones de '
             . $primero($pago->paciente->nombre) . " correspondiente a {$mes}, por un total de " . self::dinero($pago->valor_total)
-            . '. ¡Muchas gracias! Saludos, ' . self::profesional() . '.';
+            . '. ¡Muchas gracias! Saludos, ' . config('transferencia.Titular') . '.';
     }
 
     /** Enlace al chat con el mensaje escrito, o null si no corresponde recordar. */
@@ -55,25 +49,38 @@ class Recordatorio
         $sesiones = EstadoSesion::with('sesion')
             ->whereHas('sesion', fn ($q) => $q->where('id_paciente', $pago->id_paciente))
             ->whereBetween('fecha', $rango)->whereIn('estado', [...EstadoSesion::COBRABLES, ...EstadoSesion::HECHAS])->get()->toBase()
-            ->map(fn ($e) => [$e->fecha . $e->hora_inicio, $e->fecha, 'Sesión', $e->estado, in_array($e->estado, EstadoSesion::COBRABLES) ? (int) $e->sesion->valor : 0]);
+            ->map(fn ($e) => [
+                'orden' => $e->fecha . $e->hora_inicio, 'fecha' => $e->fecha, 'estado' => $e->estado,
+                'detalle' => trim('Sesión ' . $e->sesion->tipo),
+                'valor' => in_array($e->estado, EstadoSesion::COBRABLES) ? (int) $e->sesion->valor : 0,
+            ]);
         $reuniones = Reunion::where('id_paciente', $pago->id_paciente)
             ->whereBetween('fecha', $rango)->whereIn('estado', ['realizada', 'realizada-sin-costo'])->get()->toBase()
-            ->map(fn ($r) => [$r->fecha . $r->hora_inicio, $r->fecha, 'Reunión', $r->estado, $r->estado === 'realizada' ? (int) $r->valor : 0]);
+            ->map(fn ($r) => [
+                'orden' => $r->fecha . $r->hora_inicio, 'fecha' => $r->fecha, 'estado' => $r->estado,
+                'detalle' => 'Reunión',
+                'valor' => $r->estado === 'realizada' ? (int) $r->valor : 0,
+            ]);
 
-        $detalle = ['realizada-pagada' => ' · pagada por adelantado', 'realizada-sin-costo' => ' · sin costo', 'no avisó' => ' · no asistió sin avisar'];
+        // Con reuniones cobradas, el total se desglosa
+        $subtotales = $reuniones->sum('valor') > 0
+            ? [['Total sesiones', self::dinero($sesiones->sum('valor'))], ['Total reuniones', self::dinero($reuniones->sum('valor'))]]
+            : [];
+        $estados = ['realizada' => 'Realizada', 'realizada-pagada' => 'Pagada por adelantado', 'realizada-sin-costo' => 'Sin costo', 'no avisó' => 'No avisó'];
 
         return [
             'alumno' => $pago->paciente->nombre,
             'mes' => ucfirst(Carbon::parse($pago->mes)->locale('es')->translatedFormat('F Y')),
-            'profesional' => self::profesional(),
-            'titulo' => Auth::user()->empresa,
-            'filas' => $sesiones->concat($reuniones)->sortBy(0)->values()->map(fn ($f) => [
-                'fecha' => ucfirst(Carbon::parse($f[1])->locale('es')->translatedFormat('l j')),
-                'texto' => $f[2] . ($detalle[$f[3]] ?? ''),
-                'valor' => self::dinero($f[4]),
+            'emision' => Carbon::now('America/Santiago')->format('d/m/Y'),
+            'filas' => $sesiones->concat($reuniones)->sortBy('orden')->values()->map(fn ($f) => [
+                'fecha' => ucfirst(Carbon::parse($f['fecha'])->locale('es')->translatedFormat('D')) . ' ' . Carbon::parse($f['fecha'])->format('d/m/Y'),
+                'detalle' => $f['detalle'],
+                'estado' => $estados[$f['estado']],
+                'valor' => self::dinero($f['valor']),
             ]),
+            'subtotales' => $subtotales,
             'total' => self::dinero($pago->valor_total),
-            'transferencia' => config('transferencia.' . Auth::id(), []),
+            'transferencia' => config('transferencia'),
             'apoderado' => self::apoderado($pago)?->nombre,
             'mensaje' => self::mensaje($pago),
             'enlace' => self::enlace($pago),

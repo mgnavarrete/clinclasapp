@@ -34,53 +34,80 @@
         return texto + '…';
     }
 
+    // Documento de cobro, con la misma información que el PDF
     async function dibujar(d) {
-        var F = '"Nunito", sans-serif', W = 1080, M = 72, FILA = 68;
-        var banco = Object.entries(d.transferencia || {});
+        var F = '"Nunito", sans-serif', W = 1080, M = 64, D = W - M, FILA = 64;
+        var AZUL = '#1A4A68', TEXTO = '#26343C', GRIS = '#62747F', LINEA = '#D9DEE2', FONDO = '#F4F6F7';
+        var banco = Object.entries(d.transferencia);
         await Promise.all([400, 600, 700, 800].map(function (p) { return document.fonts.load(p + ' 32px "Nunito"'); })).catch(function () {});
         var logo = await cargarLogo();
-        var yLista = 420, yTotal = yLista + d.filas.length * FILA + 28;
-        var yBanco = yTotal + 130 + 56;
-        var H = banco.length ? yBanco + 60 + banco.length * 50 + 60 : yTotal + 130 + 72;
+        if (!logo) throw new Error('sin logo');
+
+        var yTabla = 420, yFin = yTabla + 56 + d.filas.length * FILA;
+        var yTotal = yFin + 28 + d.subtotales.length * 46;
+        var yBanco = yTotal + 100 + 48, altoBanco = 84 + Math.ceil(banco.length / 2) * 84;
+        var H = yBanco + altoBanco + M;
 
         var cv = document.createElement('canvas');
         cv.width = W; cv.height = H;
         var c = cv.getContext('2d');
-        var t = function (txt, x, y, peso, px, color, alinear) {
-            c.font = peso + ' ' + px + 'px ' + F; c.fillStyle = color; c.textAlign = alinear || 'left'; c.fillText(txt, x, y);
-        };
-        c.fillStyle = '#FFFFFF'; c.fillRect(0, 0, W, H);
-        c.fillStyle = '#F6F4EF'; c.fillRect(0, 0, W, 220);
-        c.fillStyle = '#D9675B'; c.fillRect(0, 220, W, 6);
-        var x = M;
-        if (logo) { var h = 140, w = h * logo.width / logo.height; c.drawImage(logo, M, 40, w, h); x = M + w + 32; }
-        t(recortar((c.font = '800 46px ' + F, c), d.profesional, W - x - M), x, 108, 800, 46, '#1F4E6B');
-        if (d.titulo) t(d.titulo, x, 156, 600, 30, '#5F7480');
+        function t(txt, x, y, peso, px, color, o) {
+            o = o || {};
+            c.font = peso + ' ' + px + 'px ' + F; c.fillStyle = color; c.textAlign = o.der ? 'right' : 'left';
+            c.fillText(o.ancho ? recortar(c, txt, o.ancho) : txt, x, y);
+        }
+        function caja(x, y, w, h, color) { c.fillStyle = color; c.fillRect(x, y, w, h); }
 
-        t('Pago de ' + d.mes, M, 304, 800, 44, '#1F4E6B');
-        t(recortar((c.font = '600 34px ' + F, c), d.alumno, W - 2 * M), M, 354, 600, 34, '#5F7480');
+        caja(0, 0, W, H, '#FFFFFF');
 
-        d.filas.forEach(function (f, i) {
-            var y = yLista + i * FILA;
-            c.fillStyle = '#E8E6DF'; c.fillRect(M, y - 20, W - 2 * M, 2);
-            t(f.fecha, M, y + 26, 700, 30, '#26343C');
-            t(f.valor, W - M, y + 26, 700, 30, '#26343C', 'right');
-            t(recortar((c.font = '400 28px ' + F, c), f.texto, 520), M + 230, y + 26, 400, 28, '#5F7480');
+        // Encabezado
+        var anchoLogo = 480;
+        c.imageSmoothingQuality = 'high';
+        c.drawImage(logo, M, 52, anchoLogo, anchoLogo * logo.height / logo.width);
+        t('DETALLE DE PAGO', D, 122, 700, 26, GRIS, { der: true });
+        t(d.mes, D, 170, 800, 40, AZUL, { der: true });
+        caja(M, 244, W - 2 * M, 3, AZUL);
+
+        // Datos del cobro
+        [['ALUMNO', d.alumno, M, 370], ['APODERADO', d.apoderado, M + 396, 330], ['FECHA DE EMISIÓN', d.emision, M + 752, 200]].forEach(function (x) {
+            t(x[0], x[2], 302, 700, 20, GRIS);
+            t(x[1], x[2], 342, 700, 28, TEXTO, { ancho: x[3] });
         });
 
-        c.fillStyle = '#1F4E6B'; c.beginPath();
-        c.roundRect ? c.roundRect(M, yTotal - 20, W - 2 * M, 120, 24) : c.rect(M, yTotal - 20, W - 2 * M, 120);
-        c.fill();
-        t('Total a pagar', M + 36, yTotal + 52, 700, 34, '#FFFFFF');
-        t(d.total, W - M - 36, yTotal + 58, 800, 54, '#FFFFFF', 'right');
+        // Desglose
+        var X = [M + 24, M + 270, M + 530];
+        caja(M, yTabla - 28, W - 2 * M, 56, AZUL);
+        ['FECHA', 'DETALLE', 'ESTADO'].forEach(function (n, i) { t(n, X[i], yTabla + 8, 700, 21, '#FFFFFF'); });
+        t('VALOR', D - 24, yTabla + 8, 700, 21, '#FFFFFF', { der: true });
+        d.filas.forEach(function (f, i) {
+            var y = yTabla + 28 + i * FILA;
+            if (i % 2) caja(M, y, W - 2 * M, FILA, FONDO);
+            t(f.fecha, X[0], y + 41, 600, 26, TEXTO);
+            t(f.detalle, X[1], y + 41, 400, 26, TEXTO);
+            t(f.estado, X[2], y + 41, 400, 26, GRIS);
+            t(f.valor, D - 24, y + 41, 700, 26, TEXTO, { der: true });
+        });
+        caja(M, yFin - 28, W - 2 * M, 2, LINEA);
 
-        if (banco.length) {
-            t('Datos para transferir', M, yBanco, 800, 34, '#1F4E6B');
-            banco.forEach(function (b, i) {
-                t(b[0], M, yBanco + 60 + i * 50, 400, 28, '#5F7480');
-                t(b[1], M + 280, yBanco + 60 + i * 50, 700, 28, '#26343C');
-            });
-        }
+        // Totales
+        var XT = M + 400;
+        d.subtotales.forEach(function (s, i) {
+            t(s[0], XT, yFin + 20 + i * 46, 400, 26, GRIS);
+            t(s[1], D - 24, yFin + 20 + i * 46, 700, 26, TEXTO, { der: true });
+        });
+        t('TOTAL A PAGAR', XT, yTotal + 48, 800, 26, AZUL);
+        t(d.total, D - 24, yTotal + 54, 800, 46, AZUL, { der: true });
+        caja(XT, yTotal + 80, D - XT, 3, AZUL);
+
+        // Transferencia
+        caja(M, yBanco, W - 2 * M, altoBanco, FONDO);
+        caja(M, yBanco, 6, altoBanco, AZUL);
+        t('DATOS DE TRANSFERENCIA', M + 36, yBanco + 50, 800, 24, AZUL);
+        banco.forEach(function (b, i) {
+            var x = i % 2 ? M + 500 : M + 36, y = yBanco + 100 + Math.floor(i / 2) * 84;
+            t(b[0], x, y, 400, 22, GRIS);
+            t(b[1], x, y + 34, 700, 28, TEXTO, { ancho: 430 });
+        });
         return new Promise(function (ok, mal) { cv.toBlob(function (b) { b ? ok(b) : mal(new Error('sin imagen')); }, 'image/png'); });
     }
 
