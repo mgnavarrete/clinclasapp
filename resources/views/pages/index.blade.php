@@ -399,7 +399,7 @@
         <div class="col-12">
             <div class="card custom-card">
                 <div class="card-header d-flex justify-content-between align-items-center">
-                    <p class="card-title fw-semibold fs-18 mb-0">Ingresos pagados · últimos 6 meses</p>
+                    <p class="card-title fw-semibold fs-18 mb-0">Ingresos recibidos · últimos 6 meses</p>
                     <a href="{{ route('dashboard.index') }}" class="fs-12">Ver métricas <i class="ti ti-chevron-right"></i></a>
                 </div>
                 <div class="card-body">

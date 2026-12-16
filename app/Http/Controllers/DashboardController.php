@@ -8,6 +8,7 @@ use App\Models\Pago;
 use App\Models\Paciente;
 use App\Models\EstadoSesion;
 use App\Models\Reunion;
+use App\Support\Ingresos;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -41,35 +42,14 @@ class DashboardController extends Controller
     
     private function getMetricasPrincipales($userId)
     {
-        $mesActual = Carbon::now();
-        $mesAnterior = Carbon::now()->subMonth();
-        
-        // Ingresos del mes actual
-        $ingresosMesActual = Pago::whereHas('paciente', function($query) use ($userId) {
-            $query->where('id_user', $userId);
-        })
-        ->where('estado', 'pagado')
-        ->whereMonth('mes', $mesActual->month)
-        ->whereYear('mes', $mesActual->year)
-        ->sum('valor_total');
-        
-        // Ingresos del mes anterior
-        $ingresosMesAnterior = Pago::whereHas('paciente', function($query) use ($userId) {
-            $query->where('id_user', $userId);
-        })
-        ->where('estado', 'pagado')
-        ->whereMonth('mes', $mesAnterior->month)
-        ->whereYear('mes', $mesAnterior->year)
-        ->sum('valor_total');
-        
-        // Ingresos totales del año
-        $ingresosAnuales = Pago::whereHas('paciente', function($query) use ($userId) {
-            $query->where('id_user', $userId);
-        })
-        ->where('estado', 'pagado')
-        ->whereYear('mes', $mesActual->year)
-        ->sum('valor_total');
-        
+        $mesActual = Carbon::now('America/Santiago')->startOfMonth();
+        $mesAnterior = $mesActual->copy()->subMonth();
+
+        // Pagos pagados más lo pagado por adelantado
+        $ingresosMesActual = Ingresos::delMes($mesActual);
+        $ingresosMesAnterior = Ingresos::delMes($mesAnterior);
+        $ingresosAnuales = Ingresos::porMes($mesActual->copy()->startOfYear(), $mesActual->copy()->endOfYear())->sum();
+
         // Pagos pendientes
         $pagosPendientes = Pago::whereHas('paciente', function($query) use ($userId) {
             $query->where('id_user', $userId);
@@ -97,6 +77,8 @@ class DashboardController extends Controller
             'ingresos_mes_actual' => $ingresosMesActual,
             'ingresos_mes_anterior' => $ingresosMesAnterior,
             'ingresos_anuales' => $ingresosAnuales,
+            'adelantado_mes_actual' => Ingresos::adelantado($mesActual, $mesActual),
+            'adelantado_anual' => Ingresos::adelantado($mesActual->copy()->startOfYear(), $mesActual->copy()->endOfYear()),
             'pagos_pendientes' => $pagosPendientes,
             'pagos_atrasados' => $pagosAtrasados,
             'variacion_porcentual' => round($variacionPorcentual, 2),
@@ -108,19 +90,9 @@ class DashboardController extends Controller
     
     private function getIngresosPorMes($userId)
     {
-        $ingresos = Pago::whereHas('paciente', function($query) use ($userId) {
-            $query->where('id_user', $userId);
-        })
-        ->where('estado', 'pagado')
-        ->whereYear('mes', Carbon::now()->year)
-        ->select(
-            DB::raw('MONTH(mes) as mes'),
-            DB::raw('SUM(valor_total) as total')
-        )
-        ->groupBy('mes')
-        ->orderBy('mes')
-        ->get();
-        
+        $year = Carbon::now('America/Santiago')->year;
+        $ingresos = Ingresos::porMes("{$year}-01-01", "{$year}-12-01");
+
         $meses = [
             1 => 'Enero', 2 => 'Febrero', 3 => 'Marzo', 4 => 'Abril',
             5 => 'Mayo', 6 => 'Junio', 7 => 'Julio', 8 => 'Agosto',
@@ -129,10 +101,9 @@ class DashboardController extends Controller
         
         $datos = [];
         for ($i = 1; $i <= 12; $i++) {
-            $ingreso = $ingresos->where('mes', $i)->first();
             $datos[] = [
                 'mes' => $meses[$i],
-                'total' => $ingreso ? $ingreso->total : 0
+                'total' => $ingresos->get(sprintf('%d-%02d', $year, $i), 0)
             ];
         }
         
@@ -141,26 +112,17 @@ class DashboardController extends Controller
     
     private function getComparacionMensual($userId)
     {
-        $mesActual = Carbon::now();
+        $mesActual = Carbon::now('America/Santiago')->startOfMonth();
         $ultimosTresMeses = [];
-        
+
         for ($i = 2; $i >= 0; $i--) {
             $fecha = $mesActual->copy()->subMonths($i);
-            
-            $ingresos = Pago::whereHas('paciente', function($query) use ($userId) {
-                $query->where('id_user', $userId);
-            })
-            ->where('estado', 'pagado')
-            ->whereMonth('mes', $fecha->month)
-            ->whereYear('mes', $fecha->year)
-            ->sum('valor_total');
-            
             $ultimosTresMeses[] = [
                 'mes' => $fecha->translatedFormat('F Y'),
-                'ingresos' => $ingresos
+                'ingresos' => Ingresos::delMes($fecha)
             ];
         }
-        
+
         return $ultimosTresMeses;
     }
     
@@ -184,55 +146,35 @@ class DashboardController extends Controller
     
     private function getTopPacientes($userId)
     {
-        return Pago::whereHas('paciente', function($query) use ($userId) {
-            $query->where('id_user', $userId);
-        })
-        ->where('estado', 'pagado')
-        ->with('paciente')
-        ->select('id_paciente', DB::raw('SUM(valor_total) as total_pagado'))
-        ->groupBy('id_paciente')
-        ->orderBy('total_pagado', 'desc')
-        ->limit(5)
-        ->get()
-        ->map(function($pago) {
-            return [
-                'nombre' => $pago->paciente->nombre,
-                'total' => $pago->total_pagado
-            ];
-        });
+        $pagado = Pago::delUsuario()->where('estado', 'pagado')
+            ->selectRaw('id_paciente, SUM(valor_total) as total')->groupBy('id_paciente')->pluck('total', 'id_paciente');
+        $adelantado = EstadoSesion::delUsuario()->with('sesion')->where('estado', 'realizada-pagada')->get()
+            ->groupBy('sesion.id_paciente')->map(fn ($g) => $g->sum(fn ($e) => (int) $e->sesion->valor));
+
+        return Paciente::delUsuario()->get()
+            ->map(fn ($p) => [
+                'nombre' => $p->nombre,
+                'total' => (int) ($pagado[$p->id_paciente] ?? 0) + ($adelantado[$p->id_paciente] ?? 0),
+            ])
+            ->where('total', '>', 0)->sortByDesc('total')->take(5)->values();
     }
-    
+
     private function getTendenciaAnual($userId)
     {
         $añoActual = Carbon::now()->year;
         $añoAnterior = $añoActual - 1;
         
+        $ingresos = Ingresos::porMes("{$añoAnterior}-01-01", "{$añoActual}-12-01");
         $tendencia = [];
-        
+
         for ($mes = 1; $mes <= 12; $mes++) {
-            $ingresoActual = Pago::whereHas('paciente', function($query) use ($userId) {
-                $query->where('id_user', $userId);
-            })
-            ->where('estado', 'pagado')
-            ->whereMonth('mes', $mes)
-            ->whereYear('mes', $añoActual)
-            ->sum('valor_total');
-            
-            $ingresoAnterior = Pago::whereHas('paciente', function($query) use ($userId) {
-                $query->where('id_user', $userId);
-            })
-            ->where('estado', 'pagado')
-            ->whereMonth('mes', $mes)
-            ->whereYear('mes', $añoAnterior)
-            ->sum('valor_total');
-            
             $tendencia[] = [
-                'mes' => Carbon::create()->month($mes)->translatedFormat('M'),
-                'año_actual' => $ingresoActual,
-                'año_anterior' => $ingresoAnterior
+                'mes' => Carbon::create($añoActual, $mes, 1)->translatedFormat('M'),
+                'año_actual' => $ingresos->get(sprintf('%d-%02d', $añoActual, $mes), 0),
+                'año_anterior' => $ingresos->get(sprintf('%d-%02d', $añoAnterior, $mes), 0)
             ];
         }
-        
+
         return $tendencia;
     }
     
@@ -242,7 +184,7 @@ class DashboardController extends Controller
         $ingresosSesiones = EstadoSesion::whereHas('sesion.paciente', function($query) use ($userId) {
             $query->where('id_user', $userId);
         })
-        ->whereIn('estado', EstadoSesion::COBRABLES)
+        ->whereIn('estado', [...EstadoSesion::COBRABLES, 'realizada-pagada'])
         ->whereYear('created_at', Carbon::now()->year)
         ->with('sesion')
         ->get()

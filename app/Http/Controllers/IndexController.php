@@ -9,6 +9,7 @@ use App\Models\EstadoSesion;
 use App\Models\Tutor;
 use Carbon\Carbon;
 use App\Models\Reunion;
+use App\Support\Ingresos;
 use Illuminate\Support\Facades\Auth;
 
 class IndexController extends Controller
@@ -22,26 +23,19 @@ class IndexController extends Controller
         // Fecha actual y fechas de meses anteriores
         $now = Carbon::now('America/Santiago');
         $mesActual = $now->format('Y-m');
-        $mesAnterior = $now->subMonth()->format('Y-m');
+        $inicioMes = $now->copy()->startOfMonth();
 
-        // Fecha del mes ante anterior
-        $mesAnteAnterior = $now->subMonth(2)->format('Y-m');
-
-        // Total ganado el mes pasado
-        $totalGanadoMesPasado = Pago::with('paciente')
-            ->whereHas('paciente', function ($query) {
-                $query->where('id_user', Auth::user()->id);
-            })
-            ->where('mes', 'LIKE', $mesAnterior . '%')
-            ->where('estado', 'pagado')
-            ->sum('valor_total');
+        // Ingresos de los últimos 6 meses (incluye lo pagado por adelantado)
+        $ingresos = Ingresos::porMes($inicioMes->copy()->subMonths(5), $inicioMes);
+        $totalGanadoMesPasado = $ingresos->get($inicioMes->copy()->subMonth()->format('Y-m'), 0);
+        $totalGanadoMesAnteAnterior = $ingresos->get($inicioMes->copy()->subMonths(2)->format('Y-m'), 0);
 
         // Total ganado aproximado del mes actual
         $estadoSesionesRealizadas = EstadoSesion::with('Sesion')
             ->whereHas('sesion.paciente', function ($query) {
                 $query->where('id_user', Auth::user()->id);
             })
-            ->whereIn('estado', EstadoSesion::COBRABLES)
+            ->whereIn('estado', [...EstadoSesion::COBRABLES, 'realizada-pagada'])
             ->get();
 
         $estadoSesionesRealizadasMesActual = $estadoSesionesRealizadas->filter(function ($estadoSesion) use ($mesActual) {
@@ -62,15 +56,6 @@ class IndexController extends Controller
             return $estadoSesion->sesion->valor;
         });
         $totalGanadoMesActual += $totalReunionesRealizadas;
-        // Total ganado el mes ante anterior
-        $totalGanadoMesAnteAnterior = Pago::with('paciente')
-            ->whereHas('paciente', function ($query) {
-                $query->where('id_user', Auth::user()->id);
-            })
-            ->where('mes', 'LIKE', $mesAnteAnterior . '%')
-            ->where('estado', 'pagado')
-            ->sum('valor_total');
-
         // Diferencia entre el mes anterior y el mes ante anterior
         $diferenciaIngresos = $totalGanadoMesPasado - $totalGanadoMesAnteAnterior;
 
@@ -160,12 +145,12 @@ class IndexController extends Controller
             ->filter(fn ($c) => $c['fecha']->lte(Carbon::today('America/Santiago')->addDays(7)))
             ->sortBy('fecha')->values();
 
-        // Ingresos pagados de los últimos 6 meses (para el gráfico)
-        $ingresosMensuales = collect(range(5, 0))->map(function ($i) {
-            $mes = Carbon::now('America/Santiago')->startOfMonth()->subMonthsNoOverflow($i);
+        // Los mismos 6 meses, para el gráfico
+        $ingresosMensuales = collect(range(5, 0))->map(function ($i) use ($inicioMes, $ingresos) {
+            $mes = $inicioMes->copy()->subMonths($i);
             return [
                 'mes' => ucfirst($mes->locale('es')->translatedFormat('M')),
-                'total' => (int) Pago::delUsuario()->where('mes', $mes->toDateString())->where('estado', 'pagado')->sum('valor_total'),
+                'total' => $ingresos->get($mes->format('Y-m'), 0),
             ];
         });
 

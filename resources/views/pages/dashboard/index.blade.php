@@ -34,6 +34,9 @@
                             <div>
                                 <span class="d-block mb-1 text-muted fs-12">Ingresos {{ $metricas['mes_actual_nombre'] }}</span>
                                 <h4 class="fw-semibold mb-1">${{ number_format($metricas['ingresos_mes_actual'], 0, ',', '.') }}</h4>
+                                @if ($metricas['adelantado_mes_actual'] > 0)
+                                    <div class="text-muted fs-11 mb-1">Incluye ${{ number_format($metricas['adelantado_mes_actual'], 0, ',', '.') }} pagado por adelantado</div>
+                                @endif
                                 <div class="d-flex align-items-center">
                                     @if($metricas['variacion_porcentual'] >= 0)
                                         <span class="badge bg-success-transparent fs-11">
@@ -63,6 +66,9 @@
                             <div>
                                 <span class="d-block mb-1 text-muted fs-12">Ingresos {{ Carbon\Carbon::now()->year }}</span>
                                 <h4 class="fw-semibold mb-1">${{ number_format($metricas['ingresos_anuales'], 0, ',', '.') }}</h4>
+                                @if ($metricas['adelantado_anual'] > 0)
+                                    <div class="text-muted fs-11 mb-1">Incluye ${{ number_format($metricas['adelantado_anual'], 0, ',', '.') }} pagado por adelantado</div>
+                                @endif
                                 <div class="d-flex align-items-center">
                                     <span class="badge bg-info-transparent fs-11">
                                         <i class="ri-calendar-line me-1"></i>Año en curso

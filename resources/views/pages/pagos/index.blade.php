@@ -45,6 +45,9 @@
                     <div class="text-muted fs-13">Pagados</div>
                     <div class="fs-20 fw-bold">{{ $dinero($t('pagado', 'monto')) }}</div>
                     <div class="fs-12 text-muted">{{ $t('pagado', 'n') }} {{ $t('pagado', 'n') == 1 ? 'pago' : 'pagos' }}{{ $monthFilter === 'todos' ? ' en total' : '' }}</div>
+                    @if ($adelantado > 0)
+                        <div class="fs-12 fw-semibold" style="color: #1F7A5E;">+ {{ $dinero($adelantado) }} en sesiones pagadas por adelantado</div>
+                    @endif
                 </div>
             </div>
         </div>

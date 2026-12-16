@@ -43,9 +43,15 @@ class PagoController extends Controller
         // Meses que tienen pagos, para el filtro
         $meses = Pago::delUsuario()->select('mes')->distinct()->orderBy('mes', 'desc')->pluck('mes');
 
+        // Sesiones pagadas por adelantado: no están en ningún pago, se muestran aparte
+        $adelantado = EstadoSesion::delUsuario()->with('sesion')->where('estado', 'realizada-pagada')
+            ->when($search !== '', fn ($q) => $q->whereHas('sesion.paciente', fn ($p) => $p->where('nombre', 'like', "%{$search}%")))
+            ->when($monthFilter !== 'todos', fn ($q) => $q->where('fecha', 'like', substr($monthFilter, 0, 7) . '%'))
+            ->get()->sum(fn ($e) => (int) $e->sesion->valor);
+
         $profesional = trim(explode('|', Auth::user()->name)[0]);
 
-        return view('pages.pagos.index', compact('pagos', 'totales', 'meses', 'search', 'monthFilter', 'estadoFiltro', 'profesional'));
+        return view('pages.pagos.index', compact('pagos', 'totales', 'meses', 'search', 'monthFilter', 'estadoFiltro', 'profesional', 'adelantado'));
     }
 
     /**
