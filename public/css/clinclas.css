@@ -397,3 +397,6 @@ body.modal-open .cc-bottom-nav { display: none !important; }
 [data-fila]:has(input[value="realizada-sin-costo"]:checked) .cc-chip[data-valor="realizada-sin-costo"] { background: var(--cc-navy); color: #fff; }
 [data-fila]:has(.cc-cobro input:checked) .cc-estado-realizada { background: #2E9A78 !important; border-color: #2E9A78 !important; color: #fff !important; }
 @media (max-width: 575.98px) { .cc-cobro { justify-content: flex-start; } }
+
+/* ---------- Recordatorio con imagen ---------- */
+.cc-recordatorio-img { display: block; max-width: 100%; max-height: 46vh; margin: 0 auto; border: 1px solid var(--default-border); border-radius: var(--cc-radius-sm); }

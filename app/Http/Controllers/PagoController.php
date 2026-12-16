@@ -13,6 +13,7 @@ use App\Models\Reunion;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 use App\Models\Tutor;
+use App\Support\Recordatorio;
 use Spatie\Browsershot\Browsershot;
 
 class PagoController extends Controller
@@ -49,9 +50,7 @@ class PagoController extends Controller
             ->when($monthFilter !== 'todos', fn ($q) => $q->where('fecha', 'like', substr($monthFilter, 0, 7) . '%'))
             ->get()->sum(fn ($e) => (int) $e->sesion->valor);
 
-        $profesional = trim(explode('|', Auth::user()->name)[0]);
-
-        return view('pages.pagos.index', compact('pagos', 'totales', 'meses', 'search', 'monthFilter', 'estadoFiltro', 'profesional', 'adelantado'));
+        return view('pages.pagos.index', compact('pagos', 'totales', 'meses', 'search', 'monthFilter', 'estadoFiltro', 'adelantado'));
     }
 
     /**
@@ -205,6 +204,15 @@ class PagoController extends Controller
         } catch (\Exception $e) {
             return redirect()->route('pagos.index')->with('error', 'Error al crear los pagos. Por favor intenta de nuevo.');
         }
+    }
+
+    /** Datos para dibujar la imagen del recordatorio (ver public/js/recordatorio.js). */
+    public function recordatorio($id)
+    {
+        $pago = Pago::delUsuario()->with('paciente.tutores')->findOrFail($id);
+        abort_unless(Recordatorio::enlace($pago), 404);
+
+        return response()->json(Recordatorio::datos($pago));
     }
 
     public function show($id)

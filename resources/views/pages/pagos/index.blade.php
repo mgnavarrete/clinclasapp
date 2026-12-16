@@ -83,16 +83,9 @@
             <div class="card-body p-0">
                 @forelse ($pagos as $pago)
                     @php
-                        $apoderado = $pago->paciente->tutores->first(fn ($t) => \App\Support\Telefono::whatsapp($t->telefono));
+                        $apoderado = \App\Support\Recordatorio::apoderado($pago);
                         $mesTexto = \Carbon\Carbon::parse($pago->mes)->translatedFormat('F');
-                        $wa = null;
-                        if ($apoderado && $pago->estado !== 'pagado' && $pago->valor_total > 0) {
-                            $nombreApoderado = explode(' ', trim($apoderado->nombre))[0];
-                            $mensaje = "Hola {$nombreApoderado}, ¿cómo estás? Te escribo para recordarte el pago de las sesiones de "
-                                . explode(' ', trim($pago->paciente->nombre))[0] . " correspondiente a {$mesTexto}, por un total de "
-                                . $dinero($pago->valor_total) . ". ¡Muchas gracias! Saludos, {$profesional}.";
-                            $wa = \App\Support\Telefono::whatsapp($apoderado->telefono) . '?text=' . rawurlencode($mensaje);
-                        }
+                        $wa = \App\Support\Recordatorio::enlace($pago);
                         $badge = ['atrasado' => 'bg-danger', 'pendiente' => 'bg-warning', 'pagado' => 'bg-success'][$pago->estado] ?? 'bg-light';
                     @endphp
                     <div class="cc-pago d-flex align-items-center gap-3 px-3 py-3 {{ $pago->estado === 'atrasado' ? 'cc-pago-atrasado' : '' }}">
@@ -118,7 +111,7 @@
                         </div>
                         <div class="d-flex gap-1 flex-shrink-0">
                             @if ($wa)
-                                <a href="{{ $wa }}" target="_blank" rel="noopener" class="btn btn-sm btn-success-light" title="Enviar recordatorio por WhatsApp a {{ $apoderado->nombre }}" aria-label="Recordatorio por WhatsApp a {{ $apoderado->nombre }}">
+                                <a href="{{ $wa }}" data-recordatorio="{{ route('pagos.recordatorio', $pago->id_pago) }}" target="_blank" rel="noopener" class="btn btn-sm btn-success-light" title="Enviar recordatorio por WhatsApp a {{ $apoderado->nombre }}" aria-label="Recordatorio por WhatsApp a {{ $apoderado->nombre }}">
                                     <i class="ri-whatsapp-line"></i><span class="d-none d-xl-inline ms-1">Recordar</span>
                                 </a>
                             @elseif ($pago->estado !== 'pagado' && $pago->valor_total > 0)
@@ -147,6 +140,7 @@
     </div>
 </div>
 @include('pages.modals.genPago')
+@include('pages.modals.recordatorio')
 @endsection
 
 @section('scripts')

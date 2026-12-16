@@ -195,30 +195,14 @@
                                                     <h6 class="card-title text-warning mb-3">
                                                         <i class="ri-bank-line me-2"></i>Datos de Transferencia
                                                     </h6>
-                                                    <div class="mb-2">
-                                                        <span class="text-muted fs-12">Titular:</span>
-                                                        <p class="fw-bold mb-1">Norma Tapia</p>
-                                                    </div>
-                                                    <div class="mb-2">
-                                                        <span class="text-muted fs-12">RUT:</span>
-                                                        <p class="mb-1">10.335.911-2</p>
-                                                    </div>
-                                                    <div class="mb-2">
-                                                        <span class="text-muted fs-12">Banco:</span>
-                                                        <p class="mb-1">Banco Edwards</p>
-                                                    </div>
-                                                    <div class="mb-2">
-                                                        <span class="text-muted fs-12">Tipo de Cuenta:</span>
-                                                        <p class="mb-1">Cuenta Corriente</p>
-                                                    </div>
-                                                    <div class="mb-2">
-                                                        <span class="text-muted fs-12">Número de Cuenta:</span>
-                                                        <p class="mb-1">00-153-03387-08</p>
-                                                    </div>
-                                                    <div class="mb-0">
-                                                        <span class="text-muted fs-12">Email:</span>
-                                                        <p class="mb-0">natapiar@gmail.com</p>
-                                                    </div>
+                                                    @forelse (config('transferencia.' . $pago->paciente->id_user, []) as $campo => $valor)
+                                                        <div class="mb-2">
+                                                            <span class="text-muted fs-12">{{ $campo }}:</span>
+                                                            <p class="mb-1 {{ $loop->first ? 'fw-bold' : '' }}">{{ $valor }}</p>
+                                                        </div>
+                                                    @empty
+                                                        <p class="text-muted mb-0">Sin datos de transferencia configurados.</p>
+                                                    @endforelse
                                                 </div>
                                             </div>
                                         </div>

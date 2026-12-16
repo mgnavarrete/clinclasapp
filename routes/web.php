@@ -73,6 +73,7 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/pago/{id}/updatePac', [PagoController::class, 'updatePac'])->name('pago.updatePac');
     Route::post('/pago/create', [PagoController::class, 'create'])->name('pago.create');
     Route::get('/pagos/{id}', [PagoController::class, 'show'])->name('pagos.show');
+    Route::get('/pagos/{id}/recordatorio', [PagoController::class, 'recordatorio'])->name('pagos.recordatorio');
     Route::post('/pago/{id}/updateShow', [PagoController::class, 'updateShow'])->name('pago.updateShow');
     Route::get('/perfil', [PerfilController::class, 'index'])->name('perfil.index');
     Route::post('/reuniones/{id_reunion}/{id_pago}/updatePago', [ReunionController::class, 'updatePago'])->name('reuniones.updatePago');
